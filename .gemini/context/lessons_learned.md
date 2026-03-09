@@ -1,0 +1,15 @@
+# 🧠 Lessons Learned & Pattern Analysis
+
+This file tracks architectural decisions, recurring bugs, and "gotchas" to improve my performance over time.
+
+## 🐞 Bug Patterns & Fixes
+*No bugs identified yet. Let's keep it that way!*
+
+## 🛣 Chosen Paths vs. Alternatives
+### Project Structure
+- **Decision**: Modular context files in `.gemini/context/`.
+- **Reasoning**: Optimizes token usage by distributing context over multiple small files instead of one giant `GEMINI.md`.
+
+## 💡 Key Constraints
+- **Agent Environment**: macOS.
+- **Workflow Focus**: n8n, digital marketing, Remotion.

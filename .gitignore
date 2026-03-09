@@ -1,0 +1,18 @@
+# OS X
+.DS_Store
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# IDEs
+.vscode/
+.idea/
+
+# Temp files
+tmp/
+temp/
