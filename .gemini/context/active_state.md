@@ -2,12 +2,14 @@
 
 ## 🎯 Current Focus
 > [!IMPORTANT]
-> Participating in the **Gemini Live Agent Challenge**. Currently in the brainstorming and strategy phase.
+> Preparing for the **Gemini Live Agent Challenge**. Core focus is V1: The Explainer Engine (UI Navigator track).
 
 ## 🛠 Active Tasks
 - [x] Research contest rules and requirements.
-- [/] Brainstorm project idea and calculate winning strategy.
-- [ ] Choose project category and select tech stack.
+- [x] Lock strategy, scoring, and V1/V2 roadmap.
+- [x] Define A-Roll / B-Roll terminology.
+- [x] Authenticate GitHub CLI (`AddAdsGit`).
+- [/] Develop technical implementation plan for V1.
 
 ## Checklist
 - [x] Design modular context system
@@ -23,4 +25,6 @@
 - None.
 
 ## Next Steps
-- Finalize context files and confirm with mk.
+- Create GitHub Repository for `GENROLL`.
+- Write Technical Implementation Plan (Tech Stack + Architecture).
+- Request Google Cloud Credits ($100).

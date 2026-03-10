@@ -1,0 +1,176 @@
+# V1 Implementation Plan: SaaS Explainer Agent
+
+## Goal
+Build a working MVP where a user pastes a SaaS URL and gets AI-generated page-by-page explainer videos with voiceover.
+
+> [!IMPORTANT]
+> **Skipping for now:** Auth, Landing Page, Cloud Database, Deployment.
+> **Focus:** Core engine that crawls → screenshots → analyzes → records → narrates → compiles video.
+
+## Tech Stack Decision
+
+| Layer | Technology | Why |
+|---|---|---|
+| **Agent Framework** | Python + Google ADK | Mandatory for hackathon. ADK has built-in web UI for dev/demo. |
+| **Browser Automation** | Playwright (Python) | Navigate SaaS apps, screenshot pages, record interactions. |
+| **AI Vision** | Gemini 2.5 Flash | Analyze screenshots, identify UI elements, understand page purpose. |
+| **Script Generation** | Gemini 2.5 Flash | Generate voiceover scripts explaining each page. |
+| **Text-to-Speech** | Google Cloud TTS | Convert scripts to natural voiceover audio. |
+| **Video Compilation** | ffmpeg | Stitch screenshots + recordings + audio into final video. |
+| **Frontend** | ADK built-in Web UI | Free dev dashboard. Custom UI comes later. |
+
+> [!NOTE]
+> **Why Python instead of Node.js?** Google ADK is Python-only. The hackathon requires ADK or GenAI SDK. ADK gives us the agent framework + web UI for free.
+
+---
+
+## Architecture
+
+```
+User (ADK Web UI @ localhost:8000)
+    │
+    ├── Paste SaaS URL
+    │
+    ▼
+ADK Agent (Python)
+    │
+    ├── Tool: crawl_app(url)
+    │     └── Playwright: Visit URL, discover all nav links/pages
+    │     └── Returns: list of page URLs
+    │
+    ├── Tool: analyze_page(page_url)
+    │     └── Playwright: Navigate to page, take screenshot
+    │     └── Gemini Vision: Analyze screenshot → describe purpose, elements, actions
+    │     └── Returns: page analysis (name, purpose, interactive elements)
+    │
+    ├── Tool: generate_script(page_analysis)
+    │     └── Gemini: Write a voiceover script explaining the page
+    │     └── Returns: voiceover script text
+    │
+    ├── Tool: record_page(page_url, actions)
+    │     └── Playwright: Record video of interactions (click, scroll, type)
+    │     └── Returns: path to .webm recording
+    │
+    ├── Tool: generate_audio(script)
+    │     └── Google Cloud TTS: Convert script → .mp3
+    │     └── Returns: path to audio file
+    │
+    └── Tool: compile_video(recording, audio)
+          └── ffmpeg: Merge recording + audio → final .mp4
+          └── Returns: path to explainer video
+```
+
+---
+
+## File Structure
+
+```
+GENROLL/
+├── GEMINI.md
+├── .gemini/context/          # Project brain (already exists)
+├── .agent/                   # Skills/workflows (already exists)
+├── .gitignore
+│
+├── agent/                    # 🆕 ADK Agent (Python)
+│   ├── __init__.py
+│   ├── agent.py              # Main agent definition
+│   ├── tools/
+│   │   ├── __init__.py
+│   │   ├── crawler.py        # crawl_app() - discovers pages
+│   │   ├── analyzer.py       # analyze_page() - Gemini Vision
+│   │   ├── scriptwriter.py   # generate_script() - voiceover text
+│   │   ├── recorder.py       # record_page() - Playwright recording
+│   │   ├── narrator.py       # generate_audio() - Cloud TTS
+│   │   └── compiler.py       # compile_video() - ffmpeg
+│   └── .env                  # GOOGLE_API_KEY (gitignored)
+│
+├── output/                   # 🆕 Generated videos land here
+│   └── [domain]/
+│       ├── page_1.mp4
+│       ├── page_2.mp4
+│       └── full_explainer.mp4
+│
+├── requirements.txt          # 🆕 Python dependencies
+└── README.md                 # 🆕 Setup instructions (for judges)
+```
+
+---
+
+## Proposed Changes
+
+### Python Agent Core
+
+#### [NEW] [requirements.txt](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/requirements.txt)
+Python dependencies: `google-adk`, `playwright`, `google-cloud-texttospeech`, `Pillow`.
+
+#### [NEW] [agent.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/agent.py)
+Main ADK agent definition. Registers all tools, sets the system prompt to act as a SaaS explainer expert.
+
+#### [NEW] [crawler.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/tools/crawler.py)
+Uses Playwright to visit a URL, extract navigation links, and return a list of discoverable pages.
+
+#### [NEW] [analyzer.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/tools/analyzer.py)
+Takes a screenshot of a page, sends it to Gemini Vision, and returns a structured analysis (page name, purpose, interactive elements).
+
+#### [NEW] [scriptwriter.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/tools/scriptwriter.py)
+Uses Gemini to write a natural voiceover script based on the page analysis.
+
+#### [NEW] [recorder.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/tools/recorder.py)
+Uses Playwright to perform and record interactions on a page (click buttons, scroll, fill forms).
+
+#### [NEW] [narrator.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/tools/narrator.py)
+Uses Google Cloud TTS to convert the voiceover script into an MP3 audio file.
+
+#### [NEW] [compiler.py](file:///Users/puttamanikanta/Desktop/code%20projects/GENROLL/agent/tools/compiler.py)
+Uses ffmpeg to merge the screen recording + audio into a final MP4 video.
+
+---
+
+## Build Order (One-Shot Plan)
+
+| Step | What | Files | Est. Time |
+|---|---|---|---|
+| 1 | **Setup** — Python env, install deps, create file structure | `requirements.txt`, folder structure | 10 min |
+| 2 | **Agent Shell** — ADK agent with system prompt, no tools yet | `agent.py`, `__init__.py` | 15 min |
+| 3 | **Crawler Tool** — Playwright discovers pages from a URL | `crawler.py` | 30 min |
+| 4 | **Analyzer Tool** — Gemini Vision analyzes screenshots | `analyzer.py` | 30 min |
+| 5 | **Scriptwriter Tool** — Gemini writes voiceover scripts | `scriptwriter.py` | 20 min |
+| 6 | **Recorder Tool** — Playwright records interactions | `recorder.py` | 45 min |
+| 7 | **Narrator Tool** — Cloud TTS generates audio | `narrator.py` | 20 min |
+| 8 | **Compiler Tool** — ffmpeg merges video + audio | `compiler.py` | 30 min |
+| 9 | **Integration Test** — Run full pipeline on a sample app | Manual testing | 30 min |
+
+**Total estimated: ~3.5 hours of build time.**
+
+---
+
+## Verification Plan
+
+### Automated Tests
+- Run `adk web` and verify the agent UI loads.
+- Paste a public SaaS URL (e.g., `https://linear.app`) and verify:
+  - ✅ Pages are discovered
+  - ✅ Screenshots are taken
+  - ✅ Scripts are generated
+  - ✅ Recordings are captured
+  - ✅ Final video is compiled
+
+### Manual Verification
+- Watch the generated video and confirm it explains the page correctly.
+- Verify voiceover matches the visual content.
+
+---
+
+## User Review Required
+
+> [!CAUTION]
+> **You'll need a `GOOGLE_API_KEY`** from [Google AI Studio](https://aistudio.google.com/apikey).
+> We'll store it in `agent/.env` (already gitignored).
+
+> [!IMPORTANT]
+> **Python 3.10+** is required for ADK. Please confirm you have Python installed.
+> Run `python3 --version` to check.
+
+**Questions:**
+1. Do you have a Gemini API key already, or should we get one first?
+2. Do you have Python 3.10+ installed on your Mac?
