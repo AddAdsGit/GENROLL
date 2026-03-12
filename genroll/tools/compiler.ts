@@ -46,7 +46,8 @@ export async function compileVideo(
     videoPath: string,
     narrations: NarrationResult[],
     outputDir: string,
-    filename: string = 'explainer'
+    filename: string = 'explainer',
+    audioMarkers: Record<string, number> = {}
 ): Promise<CompilationResult> {
     console.log(`[Compiler] Starting video compilation...`);
 
@@ -55,21 +56,39 @@ export async function compileVideo(
 
     try {
         if (audioPaths.length > 0) {
-            // Step 1: Concatenate all audio segments
-            const combinedAudioPath = path.join(outputDir, 'combined_audio.mp3');
-            console.log(`[Compiler] Combining ${audioPaths.length} audio segments...`);
-            await concatAudio(audioPaths, combinedAudioPath);
+            // Step 1: Precision Merge video + all audio segments
+            console.log(`[Compiler] Precision merging video + ${audioPaths.length} audio segments...`);
+            
+            // Build the filter_complex for precision sync:
+            // [1:a]adelay=T1|T1[a1]; [2:a]adelay=T2|T2[a2]... [a1][a2]...amix=inputs=N[out]
+            
+            const inputs = [`-i "${videoPath}"`];
+            const delays: string[] = [];
+            const amixInputs: string[] = [];
 
-            // Step 2: Merge video + combined audio
-            console.log(`[Compiler] Merging video + audio...`);
-            // We use libx264 for compatibility and aac for audio. 
-            // -shortest ensures the video doesn't keep running if one stream ends.
+            for (let i = 0; i < narrations.length; i++) {
+                const n = narrations[i];
+                if (!fs.existsSync(n.audioPath) || fs.statSync(n.audioPath).size === 0) continue;
+                
+                inputs.push(`-i "${n.audioPath}"`);
+                
+                // Get timestamp from markers, default to segment duration calculation if missing
+                const timestampMs = audioMarkers[`audio_${i}`] ?? (narrations.slice(0, i).reduce((sum, prev) => sum + (prev.exactDuration || prev.segment.duration), 0) * 1000);
+                
+                // adelay uses ms. Format: adelay=delay_left|delay_right
+                delays.push(`[${inputs.length - 1}:a]adelay=${Math.round(timestampMs)}|${Math.round(timestampMs)}[a${i}]`);
+                amixInputs.push(`[a${i}]`);
+            }
+
+            const filterComplex = `${delays.join('; ')}; ${amixInputs.join('')}amix=inputs=${amixInputs.length}:normalize=0[aout]`;
+
+            // -shortest: ensures video stops when the recording stops, even if audio markers go slightly longer
             execSync(
-                `ffmpeg -i "${videoPath}" -i "${combinedAudioPath}" -c:v libx264 -c:a aac -shortest -y "${outputPath}"`,
+                `ffmpeg ${inputs.join(' ')} -filter_complex "${filterComplex}" -map 0:v -map "[aout]" -c:v libx264 -c:a aac -shortest -y "${outputPath}"`,
                 { stdio: 'pipe' }
             );
 
-            if (fs.existsSync(combinedAudioPath)) fs.unlinkSync(combinedAudioPath);
+            console.log(`[Compiler] Precision sync merge complete.`);
         } else {
             console.log(`[Compiler] No audio available, converting video only...`);
             execSync(

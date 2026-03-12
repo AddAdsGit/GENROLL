@@ -428,6 +428,7 @@ app.post('/api/generate-stream', async (req, res) => {
                 type: 'subtitle',
                 value: subtitleText,
                 description: `Subtitle: ${seg.pageTitle}`,
+                syncMarker: `audio_${i}`,
             });
 
             // Fill segment with wait + scroll timed to EXACT audio
@@ -462,9 +463,9 @@ app.post('/api/generate-stream', async (req, res) => {
         const recording = await recordInteractions(recordingUrl, recordActions, outputDir, 'explainer-raw', domain);
         sendProgress('record', `✅ Recording complete (${recording.duration}s)`, 75);
 
-        // Step 5: Compile
-        sendProgress('compile', '🎬 Compiling final video...', 80);
-        const result = await compileVideo(recording.videoPath, narrations, outputDir, 'final-explainer');
+        // Step 5: Compile with Precision Sync
+        sendProgress('compile', '🎬 Compiling final video with precision sync...', 80);
+        const result = await compileVideo(recording.videoPath, narrations, outputDir, 'final-explainer', recording.markers);
         sendProgress('complete', '🎉 Video ready!', 100);
 
         // Send final result
@@ -531,7 +532,7 @@ app.post('/api/generate', async (req, res) => {
                 }
 
                 const subtitleText = seg.narration.length > 120 ? seg.narration.slice(0, 117) + '...' : seg.narration;
-                recordActions.push({ type: 'subtitle', value: subtitleText, description: `Subtitle: ${seg.pageTitle}` });
+                recordActions.push({ type: 'subtitle', value: subtitleText, description: `Subtitle: ${seg.pageTitle}`, syncMarker: `audio_${i}` });
 
                 const scrollTime = Math.floor(segDurationMs * 0.35);
                 const waitTime = Math.floor(segDurationMs * 0.35);
@@ -549,9 +550,9 @@ app.post('/api/generate', async (req, res) => {
         console.log('🎙️ Narrating...');
         const narrations = await narrateScript(script, outputDir);
 
-        // Step 4: Compile
-        console.log('🎬 Compiling...');
-        const result = await compileVideo(recording.videoPath, narrations, outputDir, 'final-explainer');
+        // Step 4: Compile with Precision Sync
+        console.log('🎬 Compiling with precision sync...');
+        const result = await compileVideo(recording.videoPath, narrations, outputDir, 'final-explainer', recording.markers);
 
         res.json({
             video: `/output/${domain}/final-explainer.mp4`,

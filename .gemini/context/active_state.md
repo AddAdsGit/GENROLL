@@ -2,8 +2,8 @@
 
 ## 🎯 Current Focus
 > [!IMPORTANT]
-> **User Test Bug Fixes — all 5 bugs fixed.** Orchestrator workflow system created.
-> Next: **restart server to apply fixes**, re-test login + video gen flow, then **Phase 4 — GCP Deployment + Submission.**
+> **Precise A/V Sync & Robust Login Fixes implemented.** 
+> Next: **Phase 4 — GCP Deployment + Submission.**
 
 ## 🛠 Completed Phases
 - [x] **Phase 1: Engine** — Crawler, Screenshotter, Analyzer (Gemini Vision)
@@ -12,8 +12,8 @@
 - [x] **Phase 3B: Polish + Progress** — SSE progress streaming, Settings panel, page title fix
 - [x] **Phase 3C: Visual Overlays** — Cursor, click ripple, subtitle bar, transition overlay
 - [x] **Phase 3D: Manual Login Flow** — Headed browser login, session cookies (per-domain)
-- [x] **Phase 3E: Precise AV Sync** — Narrate-first pipeline, ffprobe exact durations, editable script editor
-- [x] **Smart Login Auto-Detect** — Discover route checks redirect/password/title → auto-opens login browser
+- [x] **Phase 3E: Precise AV Sync** — Narrate-first pipeline, ffprobe exact durations, ffmpeg `adelay`+`amix` markers
+- [x] **Phase 3F: Robust Login Handling** — Session verification & persistence in recording pipeline
 - [x] **Stale Session Fix** — Always verify page even with session, auto-clear stale cookies
 - [x] **Realistic Cursor** — Human-like stepped movement with ease-in-out easing + wobble
 - [x] **Screenshotter Auth Fix** — Screenshots now use session cookies (was missing domain param)
@@ -41,8 +41,6 @@ Script → User Edits → Narrate (exact) → Record (timed to audio) → Compil
 ```
 
 ## Immediate Blockers
-- Server needs restart to apply all bug fixes from this session
-- Need to re-test video gen with session cookies (Bug #2 fix)
 - TTS may be silent without billing-enabled API key
 
 ## Next Steps

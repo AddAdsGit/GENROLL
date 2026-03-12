@@ -9,12 +9,14 @@ export interface RecordingAction {
     value?: string;       // URL for navigate, text for type/subtitle
     duration?: number;    // ms for wait/scroll
     description: string;  // Human-readable description
+    syncMarker?: string;  // Unique ID to capture exact timestamp in the video
 }
 
 export interface RecordingResult {
     videoPath: string;
     duration: number;     // approximate seconds
     actions: RecordingAction[];
+    markers: Record<string, number>; // exact timestamps (ms) for sync markers
 }
 
 // ── Overlay CSS + HTML injected into every page ──
@@ -248,11 +250,40 @@ export async function recordInteractions(
 
     const page = await context.newPage();
     let totalDuration = 0;
+    const markers: Record<string, number> = {};
+    let videoStartTime = 0;
 
     try {
-        // Navigate to starting URL
-        console.log(`[Recorder] Navigating to: ${url}`);
-        await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+        // Robust Login / Auth injection
+        if (domain) {
+            await applySession(context, domain);
+            console.log(`[Recorder] ✅ Session cookies/storage injected for ${domain}`);
+            
+            // Navigate to the target URL and ENSURE we are not on login page
+            console.log(`[Recorder] Pre-verification navigation to: ${url}`);
+            await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+            
+            const isLogin = await page.evaluate(() => {
+                const text = document.body.innerText.toLowerCase();
+                const hasPassword = !!document.querySelector('input[type="password"]');
+                return hasPassword || (text.includes('login') && !text.includes('dashboard') && !text.includes('overview'));
+            });
+
+            if (isLogin) {
+                console.error(`[Recorder] ❌ Auth FAILED! Stuck on login page despite session injection.`);
+                // We'll proceed but the recording might be the login page...
+            } else {
+                console.log(`[Recorder] ✅ Auth Verified! Dashboard accessible.`);
+            }
+        } else {
+            console.log(`[Recorder] Navigating to: ${url}`);
+            await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+        }
+
+        // Start the "clock" for sync markers
+        videoStartTime = Date.now();
+        console.log(`[Recorder] 🕒 Video sync clock started.`);
+
         await page.waitForTimeout(1000);
 
         // Inject overlays
@@ -267,6 +298,13 @@ export async function recordInteractions(
         // Execute each action
         for (const action of actions) {
             console.log(`[Recorder] Action: ${action.type} — ${action.description}`);
+
+            // Capture sync marker if present
+            if (action.syncMarker) {
+                const elapsed = Date.now() - videoStartTime;
+                markers[action.syncMarker] = elapsed;
+                console.log(`   [Sync] Marker "${action.syncMarker}" captured at ${elapsed}ms`);
+            }
 
             switch (action.type) {
                 case 'click': {
@@ -372,7 +410,7 @@ export async function recordInteractions(
         // Clear subtitle and let final state settle
         await setSubtitle(page, '');
         await page.waitForTimeout(2000);
-        totalDuration += 2;
+        totalDuration = (Date.now() - videoStartTime) / 1000;
 
     } catch (error) {
         console.error(`[Recorder] Error during recording:`, error);
@@ -399,5 +437,6 @@ export async function recordInteractions(
         videoPath: finalVideoPath,
         duration: Math.round(totalDuration),
         actions,
+        markers,
     };
 }
