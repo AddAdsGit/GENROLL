@@ -8,6 +8,9 @@
 
 # Dependencies
 node_modules/
+.env
+dist/
+output/
 
 # IDEs
 .vscode/

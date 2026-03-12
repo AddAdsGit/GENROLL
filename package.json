@@ -1,0 +1,32 @@
+{
+  "name": "genroll",
+  "version": "0.1.0",
+  "description": "AI-powered SaaS Explainer Video Generator",
+  "type": "module",
+  "scripts": {
+    "dev": "npx tsx watch genroll/main.ts",
+    "start": "npx tsx genroll/main.ts",
+    "server": "npx tsx watch genroll/server.ts",
+    "server:start": "npx tsx genroll/server.ts",
+    "test:p2a": "npx tsx genroll/test-phase2a.ts",
+    "test:p2b": "npx tsx genroll/test-phase2b.ts"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@google/adk": "^0.4.0",
+    "@google/generative-ai": "^0.24.1",
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.5",
+    "express": "^5.2.1",
+    "playwright": "^1.42.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.11.24",
+    "tsx": "^4.7.1",
+    "typescript": "^5.3.3"
+  }
+}

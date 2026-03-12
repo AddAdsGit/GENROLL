@@ -1,0 +1,39 @@
+import { chromium, Browser, BrowserContext, Page } from 'playwright';
+import { injectSession } from './session.js';
+
+let browser: Browser | null = null;
+
+export async function getBrowser(headless: boolean = true): Promise<Browser> {
+    if (!browser) {
+        browser = await chromium.launch({
+            headless,
+        });
+    }
+    return browser;
+}
+
+/**
+ * Create a new page. If domain is provided, applies saved session cookies + localStorage.
+ */
+export async function createPage(domain?: string, headless: boolean = true): Promise<{ context: BrowserContext; page: Page }> {
+    const b = await getBrowser(headless);
+    const context = await b.newContext({
+        viewport: { width: 1440, height: 900 },
+        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+    });
+
+    // Apply saved session (cookies + localStorage via addInitScript)
+    if (domain) {
+        await injectSession(context, domain);
+    }
+
+    const page = await context.newPage();
+    return { context, page };
+}
+
+export async function closeBrowser(): Promise<void> {
+    if (browser) {
+        await browser.close();
+        browser = null;
+    }
+}
