@@ -4,7 +4,7 @@
   "description": "AI-powered SaaS Explainer Video Generator",
   "type": "module",
   "scripts": {
-    "dev": "npx tsx watch genroll/main.ts",
+    "dev": "concurrently \"npm run server\" \"cd client && npm run dev\"",
     "start": "npx tsx genroll/main.ts",
     "server": "npx tsx watch genroll/server.ts",
     "server:start": "npx tsx genroll/server.ts",
@@ -15,6 +15,8 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
+    "@google-cloud/storage": "^7.7.0",
+    "@google-cloud/text-to-speech": "^5.1.0",
     "@google/adk": "^0.4.0",
     "@google/generative-ai": "^0.24.1",
     "cors": "^2.8.6",

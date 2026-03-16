@@ -1,19 +1,23 @@
 # 📍 Active State
 
-## 🎯 Current Focus
 > [!IMPORTANT]
-> **Precise A/V Sync & Robust Login Fixes implemented.** 
-> Next: **Phase 4 — GCP Deployment + Submission.**
+> **PRIMARY MISSIONS:** Complete V1 Engine & WIN THE HACKATHON. 🏆
+
+## 🏔 Current Milestone: Phase 5 (E2E Verification & Launch) [/]
+- **Phase 1-4:** Completed. Engine, Generator, Storyteller UX, and Sync Engine are fully operational.
+- **Phase 5 (Polish):** Completed. Rich Level 2 context (titles/intent) and UI refinements (logs/progress).
 
 ## 🛠 Completed Phases
 - [x] **Phase 1: Engine** — Crawler, Screenshotter, Analyzer (Gemini Vision)
 - [x] **Phase 2: Generator** — Scriptwriter, Recorder, Narrator (TTS), Compiler (ffmpeg)
-- [x] **Phase 3A: API + Frontend** — Express API (port 3001), Vite React app (port 5173)
-- [x] **Phase 3B: Polish + Progress** — SSE progress streaming, Settings panel, page title fix
-- [x] **Phase 3C: Visual Overlays** — Cursor, click ripple, subtitle bar, transition overlay
-- [x] **Phase 3D: Manual Login Flow** — Headed browser login, session cookies (per-domain)
-- [x] **Phase 3E: Precise AV Sync** — Narrate-first pipeline, ffprobe exact durations, ffmpeg `adelay`+`amix` markers
-- [x] **Phase 3F: Robust Login Handling** — Session verification & persistence in recording pipeline
+- [x] **Phase 3: API + Frontend**
+    - [x] Unified manifest system.
+    - [x] High-precision A/V sync.
+    - [x] Set-of-Mark (SoM) Grounded Exploration (v1.1 upgrade).
+    - [x] Real-time Agent Terminal & Controls.
+- [x] **Phase 4: UI/UX** — Premium light theme ("White Paper"), high-contrast modals, script regeneration feature.
+- [x] **Sitemap Auth Wall** — Pre-emptive login check for sitemap crawler; triggers login modal on 401.
+- [x] **Global CSS Parity** — Fixed `index.css` dark-mode conflict causing grey inputs and white-on-white text.
 - [x] **Stale Session Fix** — Always verify page even with session, auto-clear stale cookies
 - [x] **Realistic Cursor** — Human-like stepped movement with ease-in-out easing + wobble
 - [x] **Screenshotter Auth Fix** — Screenshots now use session cookies (was missing domain param)
@@ -21,9 +25,14 @@
 - [x] **Recorder Session Fix** — Video recorder now applies session cookies via `applySession()`
 - [x] **Analyzer Limits** — Increased from 10→20 elements, 5→10 actions
 - [x] **Element Visibility** — Page cards now show expandable elements/actions details
-- [x] **Orchestrator System** — `/orchestrate` workflow, orchestrator skill, `/clean` workflow, MK_CHEATSHEET
+- [x] **Storyteller Mastery** — 3-column editor with "Scene Focus" element selection.
+- [x] **Sync Engine** — Mathematically exact A/V alignment for fluid human-like cursor motion.
+- [x] **Level 2 Rich Context** — Unique titles, intent tracking, and strict `pageId` matching.
+- [x] **UI Polish** — Chronological logs, smooth progress bar, and 'Clear Logs' feature.
 
-## 🏗 Architecture
+## 🎯 Project Scope
+- **V1 (Current):** The Hackathon Engine. Focus on perfect Playwright + Gemini sync for SaaS B-roll.
+- **V2 (Planned):** The SaaS Social Agency. Focus on AI Avatars and viral split-screen social content.
 ```
 User → React UI (5173) → Express API (3001) → Tools Pipeline
                                                  ├── Crawler (Playwright) [Level 1]
@@ -44,11 +53,10 @@ Script → User Edits → Narrate (exact) → Record (timed to audio) → Compil
 - TTS may be silent without billing-enabled API key
 
 ## Next Steps
-- [ ] Restart server and test all 5 bug fixes end-to-end
-- [ ] **Phase 4:** GCP Cloud Run deployment (mandatory for submission)
-- [ ] Architecture diagram for submission
-- [ ] Demo video (4 min max)
-- [ ] Submit on Devpost
+- [x] Final environment stabilization and UI polish
+- [ ] Record final 4-min demo video for Devpost
+- [ ] Complete Devpost submission form (due soon!)
+- [ ] Architecture diagram finalized in submission
 
 ## Quick Start
 Use `/start` workflow to launch both servers.

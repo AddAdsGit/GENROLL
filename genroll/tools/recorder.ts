@@ -5,11 +5,12 @@ import * as fs from 'fs';
 
 export interface RecordingAction {
     type: 'click' | 'scroll' | 'wait' | 'navigate' | 'type' | 'subtitle' | 'mouse-move';
-    selector?: string;   // CSS selector for click/type/mouse-move
+    selector?: string;   // CSS selector for click/type/mouse-move/motion
     value?: string;       // URL for navigate, text for type/subtitle
     duration?: number;    // ms for wait/scroll
     description: string;  // Human-readable description
     syncMarker?: string;  // Unique ID to capture exact timestamp in the video
+    motion?: 'jiggle' | 'circle'; // Special AI motion for 'wait' or 'scroll'
 }
 
 export interface RecordingResult {
@@ -133,33 +134,66 @@ async function setCursorPos(page: Page, x: number, y: number): Promise<void> {
 }
 
 /**
- * Move cursor in human-like steps with ease-in-out and slight random wobble.
- * Simulates a real hand moving a mouse.
+ * Move the virtual cursor from current position to (targetX, targetY) smoothly.
+ * The movement will take exactly 'duration' ms.
  */
-async function moveCursorTo(page: Page, targetX: number, targetY: number): Promise<void> {
-    const startX = cursorX;
-    const startY = cursorY;
-    const steps = 10 + Math.floor(Math.random() * 4); // 10-13 steps
+async function moveCursorTo(page: Page, targetX: number, targetY: number, duration: number = 400): Promise<void> {
+    const { x: startX, y: startY } = await page.evaluate(() => {
+        const cursor = document.getElementById('genroll-cursor');
+        if (!cursor) return { x: 640, y: 360 };
+        return { 
+            x: parseInt(cursor.style.left || '640'), 
+            y: parseInt(cursor.style.top || '360') 
+        };
+    });
+
+    const steps = Math.max(Math.floor(duration / 20), 5); // 20ms per step
+    const stepTime = duration / steps;
 
     for (let i = 1; i <= steps; i++) {
         const t = i / steps;
-        // Ease-in-out quadratic
-        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        // Random wobble (±2px), less at start/end
-        const wobbleFactor = Math.sin(t * Math.PI) * 2;
-        const wobbleX = (Math.random() - 0.5) * wobbleFactor;
-        const wobbleY = (Math.random() - 0.5) * wobbleFactor;
-
-        const x = startX + (targetX - startX) * ease + (i < steps ? wobbleX : 0);
-        const y = startY + (targetY - startY) * ease + (i < steps ? wobbleY : 0);
+        // Ease-in-out cubic
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        
+        const x = startX + (targetX - startX) * ease;
+        const y = startY + (targetY - startY) * ease;
 
         await setCursorPos(page, Math.round(x), Math.round(y));
-        await page.waitForTimeout(25 + Math.floor(Math.random() * 25)); // 25-50ms per step
+        await page.waitForTimeout(stepTime); 
     }
 
-    // Final precise snap
     await setCursorPos(page, targetX, targetY);
-    await page.mouse.move(targetX, targetY, { steps: 3 });
+    await page.mouse.move(targetX, targetY);
+}
+
+/**
+ * Agentic Motion: Jiggle the mouse left and right underneath an element.
+ */
+async function jiggleMouse(page: Page, x: number, y: number, duration: number): Promise<void> {
+    const startTime = Date.now();
+    const amplitude = 30;
+    while (Date.now() - startTime < duration) {
+        const elapsed = Date.now() - startTime;
+        const offset = Math.sin(elapsed / 200) * amplitude;
+        await setCursorPos(page, Math.round(x + offset), Math.round(y + 30));
+        await page.waitForTimeout(30);
+    }
+}
+
+/**
+ * Agentic Motion: Circle around an element anti-clockwise.
+ */
+async function circleMouse(page: Page, x: number, y: number, duration: number): Promise<void> {
+    const startTime = Date.now();
+    const radius = 50;
+    while (Date.now() - startTime < duration) {
+        const elapsed = Date.now() - startTime;
+        const angle = -(elapsed / 500) * 2 * Math.PI; // Anti-clockwise
+        const ox = Math.cos(angle) * radius;
+        const oy = Math.sin(angle) * radius;
+        await setCursorPos(page, Math.round(x + ox), Math.round(y + oy));
+        await page.waitForTimeout(30);
+    }
 }
 
 /**
@@ -331,20 +365,56 @@ export async function recordInteractions(
 
                 case 'scroll': {
                     const scrollDuration = action.duration || 2000;
-                    // Move cursor to center before scrolling
+                    const startTime = Date.now();
+                    
+                    // Get total height
+                    const { totalHeight, viewportHeight } = await page.evaluate(() => ({
+                        totalHeight: document.body.scrollHeight,
+                        viewportHeight: window.innerHeight
+                    }));
+
+                    const maxScroll = totalHeight - viewportHeight;
+                    
+                    // Move cursor to a neutral "watching" position
                     await moveCursorTo(page, 640, 400);
-                    await page.waitForTimeout(200);
-                    await page.evaluate((scrollAmount) => {
-                        window.scrollBy({ top: scrollAmount, behavior: 'smooth' });
-                    }, 400);
-                    await page.waitForTimeout(scrollDuration);
+
+                    // Loop for smooth proportional scroll
+                    while (Date.now() - startTime < scrollDuration) {
+                        const elapsed = Date.now() - startTime;
+                        const progress = elapsed / scrollDuration;
+                        const currentScroll = Math.round(maxScroll * progress);
+                        
+                        await page.evaluate((top) => window.scrollTo(0, top), currentScroll);
+                        
+                        // Add some jiggle during scroll if wanted
+                        if (action.motion === 'jiggle') {
+                            const offset = Math.sin(elapsed / 150) * 15;
+                            await setCursorPos(page, Math.round(640 + offset), 400);
+                        }
+                        
+                        await page.waitForTimeout(30);
+                    }
                     totalDuration += scrollDuration / 1000;
                     break;
                 }
 
                 case 'wait': {
                     const waitDuration = action.duration || 2000;
-                    await page.waitForTimeout(waitDuration);
+                    if (action.selector && action.motion) {
+                        const center = await getElementCenter(page, action.selector);
+                        if (center) {
+                            await moveCursorTo(page, center.x, center.y);
+                            if (action.motion === 'jiggle') {
+                                await jiggleMouse(page, center.x, center.y, waitDuration);
+                            } else if (action.motion === 'circle') {
+                                await circleMouse(page, center.x, center.y, waitDuration);
+                            }
+                        } else {
+                            await page.waitForTimeout(waitDuration);
+                        }
+                    } else {
+                        await page.waitForTimeout(waitDuration);
+                    }
                     totalDuration += waitDuration / 1000;
                     break;
                 }
@@ -397,9 +467,7 @@ export async function recordInteractions(
                     if (action.selector) {
                         const center = await getElementCenter(page, action.selector);
                         if (center) {
-                            await moveCursorTo(page, center.x, center.y);
-                            await page.waitForTimeout(500);
-                            totalDuration += 0.5;
+                            await moveCursorTo(page, center.x, center.y, action.duration || 500);
                         }
                     }
                     break;

@@ -1,112 +1,87 @@
-import { generateText } from '../utils/gemini.js';
-import { PageAnalysis } from '../models/schemas.js';
+import { analyzeImage } from '../utils/gemini.js';
+import { PageAnalysis, VideoScript, ScriptSegment } from '../models/schemas.js';
 import * as fs from 'fs';
 import * as path from 'path';
-
-export interface ScriptSegment {
-    pageTitle: string;
-    narration: string;     // The voiceover text
-    duration: number;       // Estimated seconds for this segment
-    actions: string[];      // Actions happening on screen during narration
-}
-
-export interface VideoScript {
-    title: string;
-    segments: ScriptSegment[];
-    totalDuration: number;
-}
-
-const SCRIPT_PROMPT = (analyses: PageAnalysis[], userPrompt: string) => `
-You are a professional SaaS explainer video scriptwriter.
-
-The user wants to create an explainer video. Here is their request:
-"${userPrompt}"
-
-Here are the pages and their analyses from the SaaS app:
-${JSON.stringify(analyses.map(a => ({
-    page: a.page.title || a.page.path,
-    url: a.page.url,
-    purpose: a.purpose,
-    tag: a.tag,
-    elements: a.interactiveElements.map(e => e.label),
-    suggestedActions: a.suggestedActions,
-})), null, 2)}
-
-Write a voiceover script for the explainer video. The script should:
-1. Sound natural and conversational (like a friendly product tour)
-2. Be structured as segments — one segment per page
-3. Each segment should narrate what the viewer sees on screen
-4. Reference specific UI elements by name (buttons, menus, etc.)
-5. Include timing — each segment should be 10-20 seconds of narration
-6. Include "actions" — what the screen should show during each segment
-
-Respond in valid JSON only (no markdown, no code fences). Use this exact structure:
-{
-  "title": "Video title",
-  "segments": [
-    {
-      "pageTitle": "Page name",
-      "narration": "The voiceover text for this segment...",
-      "duration": 15,
-      "actions": ["Navigate to page", "Scroll down slowly", "Highlight the Create button"]
-    }
-  ],
-  "totalDuration": 60
-}
-
-Keep the total video under 2 minutes. Be concise but informative.`;
 
 export async function generateScript(
     analyses: PageAnalysis[],
     userPrompt: string,
-    outputDir: string
+    outputDir: string,
+    globalContext: string = ""
 ): Promise<VideoScript> {
-    console.log(`[Scriptwriter] Generating script for ${analyses.length} pages...`);
+    console.log(`[Scriptwriter] Generating MULTIMODAL script for ${analyses.length} pages...`);
 
-    const prompt = SCRIPT_PROMPT(analyses, userPrompt);
-    const responseText = await generateText(prompt);
+    const segments: ScriptSegment[] = [];
+    let totalDuration = 0;
 
-    // Parse JSON from response
-    let jsonStr = responseText.trim();
-    if (jsonStr.startsWith('```')) {
-        jsonStr = jsonStr.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
-    }
+    // We process each page individually to give Gemini visual context
+    for (const analysis of analyses) {
+        const screenshotPath = analysis.page.screenshotPath;
+        
+        const promptTemplate = `
+You are a master explainer video scriptwriter. Your goal is to write a compelling 10-15 second scene for the following page.
 
-    try {
-        const script: VideoScript = JSON.parse(jsonStr);
+BUSINESS CONTEXT:
+${globalContext || "A modern SaaS platform."}
 
-        // Save script to file
-        const scriptPath = path.join(outputDir, 'script.json');
-        fs.writeFileSync(scriptPath, JSON.stringify(script, null, 2));
-        console.log(`[Scriptwriter] Script saved: ${scriptPath}`);
+PAGE CONTEXT:
+Title: ${analysis.page.title}
+Path: ${analysis.page.path}
+Purpose: ${analysis.purpose}
+${analysis.intent ? `EXPLORATION INTENT: ${analysis.intent}` : ''}
+${analysis.explorationContext ? `EXPLORATION REASONING: ${analysis.explorationContext}` : ''}
 
-        // Also save readable version
-        const readablePath = path.join(outputDir, 'script.txt');
-        let readable = `# ${script.title}\n\n`;
-        for (const seg of script.segments) {
-            readable += `## ${seg.pageTitle} (${seg.duration}s)\n`;
-            readable += `${seg.narration}\n\n`;
-            readable += `Actions: ${seg.actions.join(' → ')}\n\n`;
-        }
-        readable += `Total duration: ~${script.totalDuration} seconds`;
-        fs.writeFileSync(readablePath, readable);
-        console.log(`[Scriptwriter] Readable script: ${readablePath}`);
+Available Interactive Elements:
+${analysis.interactiveElements.map(el => `- [${el.type}] ${el.label} (Selector: ${el.selector})`).join('\n')}
 
-        return script;
-    } catch (error) {
-        console.error(`[Scriptwriter] Failed to parse script:`, error);
-        console.error(`[Scriptwriter] Raw response:`, responseText.slice(0, 500));
+USER INTENT/PROMPT: "${userPrompt}"
 
-        // Fallback: single segment
-        return {
-            title: 'SaaS Explainer Video',
-            segments: [{
-                pageTitle: 'Overview',
-                narration: 'Welcome to this SaaS application. Let me walk you through the key features.',
+Your output must be a JSON object with:
+- "narration": A natural, engaging marketing script (max 30 words). Focus on the value provided by this specific page in the context of the business. Be specific!
+- "duration": Estimated duration in seconds (10-15).
+- "focusElementSelector": The SINGLE most important selector from the list above that the viewer should look at while this narration is playing. This MUST be a valid selector from the list above.
+
+Return ONLY the JSON.
+        `;
+
+        try {
+            const responseText = await analyzeImage(screenshotPath, promptTemplate);
+            const cleanJson = responseText.replace(/```json|```/g, '').trim();
+            
+            const segData = JSON.parse(cleanJson);
+            
+            segments.push({
+                pageId: analysis.page.screenshotPath,
+                pageTitle: analysis.page.title || analysis.page.path,
+                narration: segData.narration,
+                duration: segData.duration || 12,
+                actions: [],
+                focusElementSelector: segData.focusElementSelector
+            });
+            totalDuration += (segData.duration || 12);
+        } catch (e) {
+            console.error(`[Scriptwriter] Segment failed for ${analysis.page.path}:`, e);
+            segments.push({
+                pageId: analysis.page.screenshotPath,
+                pageTitle: analysis.page.title || analysis.page.path,
+                narration: "Let's take a look at this feature.",
                 duration: 10,
-                actions: ['Show homepage'],
-            }],
-            totalDuration: 10,
-        };
+                actions: ["Show page"],
+                focusElementSelector: analysis.interactiveElements[0]?.selector || ""
+            });
+            totalDuration += 10;
+        }
     }
+
+    const script: VideoScript = {
+        title: `${analyses[0].page.title || "SaaS"} Introduction`,
+        segments,
+        totalDuration
+    };
+
+    // Save script
+    const scriptPath = path.join(outputDir, 'script.json');
+    fs.writeFileSync(scriptPath, JSON.stringify(script, null, 2));
+
+    return script;
 }

@@ -28,6 +28,7 @@
 3. Responsive and snappy UI.
 4. One-click flows — minimize user steps.
 5. Smart defaults — auto-detect what's needed (e.g., login).
+6. **White Paper Aesthetic**: Pure white backgrounds for all inputs and cards; no dark grey fields. High-contrast slate and indigo text specifically for "Light Mode" parity.
 
 ## Coding Standards
 - Vanilla CSS for styling (unless Tailwind requested).
@@ -35,3 +36,5 @@
 - Clean, modular component structure.
 - Ports locked: 3001 (API), 5173 (frontend).
 - Always pass `domain` to any function that creates a browser page (for session cookies).
+- **Auth Walls**: Always perform `isLoginPage` or manual 401 check before deep-diving or sitemap-scraping. Trigger the manual login modal immediately.
+- **index.css**: Must maintain `color-scheme: light` to avoid browser inheritance conflicts.

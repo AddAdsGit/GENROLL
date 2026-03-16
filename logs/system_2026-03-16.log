@@ -1,0 +1,661 @@
+[2026-03-16T05:42:52.885Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:42:52.885Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:42:52.885Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T05:46:51.752Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T05:46:51.790Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:46:51.790Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:46:51.790Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T05:47:04.801Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T05:47:04.837Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:47:04.838Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:47:04.838Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T05:47:28.025Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T05:47:28.074Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:47:28.074Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:47:28.074Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T05:47:43.672Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T05:47:43.709Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:47:43.709Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:47:43.709Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T05:52:20.427Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T05:52:20.465Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:52:20.465Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:52:20.465Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T05:54:19.840Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T05:54:19.931Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T05:54:19.931Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T05:54:19.932Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T06:02:26.658Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T06:02:30.968Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T06:02:43.519Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T06:04:03.058Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:04:20.800Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:04:21.436Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:04:21.618Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:12.696Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:19.455Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:19.600Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:19.752Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:19.968Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:20.136Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:20.303Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:20.468Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:10:20.597Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T06:11:33.734Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"CREATE A COMMENT TO DM AUTOMATION AS A COFFE SHOP OWNER WHO SENDS COUPON CODE:BLACKFRIDAY\nTO EVERY ONE WHO COMMENTS COUPON ON ANY POST ","persona":"Custom User"}
+[2026-03-16T06:11:33.735Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T06:11:33.998Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T06:11:36.906Z] [INFO] [EXPLORE] Starting loop for 4 steps {"goal":"CREATE A COMMENT TO DM AUTOMATION AS A COFFE SHOP OWNER WHO SENDS COUPON CODE:BLACKFRIDAY\nTO EVERY ONE WHO COMMENTS COUPON ON ANY POST "}
+[2026-03-16T06:11:36.914Z] [ERROR] [EXPLORE] Fatal error during exploration {"error":"page.evaluate: TypeError: el.className.split is not a function\n    at eval (eval at evaluate (:290:30), <anonymous>:1:1604)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"}
+[2026-03-16T06:23:26.646Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T06:23:26.690Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T06:23:26.690Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T06:23:26.690Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T06:29:30.407Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T06:29:30.444Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T06:29:30.444Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T06:29:30.444Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T06:29:32.349Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T06:29:32.387Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T06:29:32.387Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T06:29:32.387Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T06:29:48.032Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T06:29:48.071Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T06:29:48.071Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T06:29:48.071Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T06:46:30.199Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T06:46:34.769Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T06:46:43.040Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T06:52:06.383Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T06:52:06.947Z] [INFO] [API] Updated backend settings {"headless":true,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T06:52:07.379Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T06:52:07.896Z] [INFO] [API] Updated backend settings {"headless":true,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T06:52:08.413Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T06:59:16.964Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T06:59:20.760Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T06:59:28.149Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T07:23:40.312Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T07:23:44.330Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T07:25:02.630Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T07:28:12.625Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: Check analytics\nPersona/Audience: SaaS Founder","persona":"Custom User"}
+[2026-03-16T07:28:12.626Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T07:28:13.259Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T07:28:18.402Z] [INFO] [EXPLORE] Starting loop for 5 steps {"goal":"Goal: Check analytics\nPersona/Audience: SaaS Founder"}
+[2026-03-16T07:28:38.975Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T07:28:41.159Z] [INFO] [EXPLORE] Gemini Response size: 241
+[2026-03-16T07:28:41.160Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":5}
+[2026-03-16T07:28:58.726Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard/analytics"}
+[2026-03-16T07:29:18.888Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T07:29:22.720Z] [INFO] [EXPLORE] Gemini Response size: 259
+[2026-03-16T07:29:22.721Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":10}
+[2026-03-16T07:29:34.281Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T07:29:37.098Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T07:29:45.965Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard/analytics"}
+[2026-03-16T07:29:45.966Z] [ERROR] [EXPLORE] Fatal error during exploration {"error":"page.evaluate: Target page, context or browser has been closed"}
+[2026-03-16T07:37:31.642Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T07:37:34.809Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T07:38:16.565Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":4}
+[2026-03-16T08:17:47.108Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T08:18:10.326Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T08:18:11.570Z] [INFO] [API] Updated backend settings {"headless":true,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T08:18:12.022Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T08:18:34.892Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T08:19:40.360Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: conifgure a sample comment todm\nPersona/Audience: user\nImportant Elements to consider interacting with:\n[button] Add (Comment to DM), [link] COMMENT TO DM","persona":"Custom User"}
+[2026-03-16T08:19:40.362Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T08:19:41.086Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T08:19:43.310Z] [INFO] [EXPLORE] Starting loop for 5 steps {"goal":"Goal: conifgure a sample comment todm\nPersona/Audience: user\nImportant Elements to consider interacting with:\n[button] Add (Comment to DM), [link] COMMENT TO DM"}
+[2026-03-16T08:19:53.266Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T08:19:55.605Z] [INFO] [EXPLORE] Gemini Response size: 171
+[2026-03-16T08:19:55.606Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T08:20:14.656Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T08:20:29.094Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T08:20:34.620Z] [INFO] [EXPLORE] Gemini Response size: 232
+[2026-03-16T08:20:34.621Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":14}
+[2026-03-16T08:20:52.336Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T08:21:01.976Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T08:21:06.056Z] [INFO] [EXPLORE] Gemini Response size: 201
+[2026-03-16T08:21:06.057Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T08:21:26.538Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T08:21:40.053Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T08:21:45.173Z] [INFO] [EXPLORE] Gemini Response size: 293
+[2026-03-16T08:21:45.174Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":9}
+[2026-03-16T08:22:07.397Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T08:22:34.022Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T08:22:42.304Z] [INFO] [EXPLORE] Gemini Response size: 203
+[2026-03-16T08:22:42.305Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":4}
+[2026-03-16T08:23:16.644Z] [INFO] [EXPLORE] Step 5 complete {"url":"https://slidin.in/dashboard/automations"}
+[2026-03-16T08:23:16.646Z] [INFO] [EXPLORE] Loop finished {"steps":5,"newPages":5}
+[2026-03-16T08:35:07.380Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T08:35:11.255Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T08:36:49.472Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T08:38:07.489Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T08:51:12.732Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T08:51:12.781Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T08:51:12.781Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T08:51:12.781Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T08:51:40.233Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T08:51:40.272Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T08:51:40.272Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T08:51:40.272Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T08:56:42.261Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T08:56:42.328Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T08:56:42.328Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T08:56:42.329Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T08:57:20.872Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T08:57:25.437Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T08:58:04.903Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T08:59:32.531Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T09:00:19.375Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T09:00:33.641Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T09:05:32.984Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: configure ccomment to dm automation with name aution1\nPersona/Audience: user","persona":"Custom User"}
+[2026-03-16T09:05:32.987Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T09:05:34.297Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T09:05:37.522Z] [INFO] [EXPLORE] Starting loop for 5 steps {"goal":"Goal: configure ccomment to dm automation with name aution1\nPersona/Audience: user"}
+[2026-03-16T09:05:48.831Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:05:52.618Z] [INFO] [EXPLORE] Gemini Response size: 163
+[2026-03-16T09:05:52.618Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T09:06:09.926Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:06:21.905Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:06:24.669Z] [INFO] [EXPLORE] Gemini Response size: 173
+[2026-03-16T09:06:24.670Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":8}
+[2026-03-16T09:06:41.809Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:06:51.191Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:06:56.310Z] [INFO] [EXPLORE] Gemini Response size: 211
+[2026-03-16T09:06:56.311Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":15}
+[2026-03-16T09:07:13.620Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:07:27.852Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:07:32.257Z] [INFO] [EXPLORE] Gemini Response size: 245
+[2026-03-16T09:07:32.257Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T09:07:49.258Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:07:58.776Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:08:06.866Z] [INFO] [EXPLORE] Gemini Response size: 241
+[2026-03-16T09:08:06.867Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":9}
+[2026-03-16T09:08:23.601Z] [INFO] [EXPLORE] Step 5 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:08:23.602Z] [INFO] [EXPLORE] Loop finished {"steps":5,"newPages":5}
+[2026-03-16T09:31:19.298Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T09:31:22.003Z] [INFO] [CRAWLER] Found 4 pages for slidin.in
+[2026-03-16T09:31:50.048Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in","specificUrlsCount":1}
+[2026-03-16T09:33:08.399Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T09:33:39.026Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://slidin.in/dashboard\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T09:33:43.383Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T09:33:46.081Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T09:33:51.167Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T09:34:52.390Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T09:34:53.849Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T09:34:54.068Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T09:34:54.216Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T09:34:54.383Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T09:34:54.538Z] [ERROR] [SCRIPT] Script Generation Error {"error":"Cannot read properties of undefined (reading 'page')"}
+[2026-03-16T09:35:16.787Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: create sample comment to dm automation\nPersona/Audience: useruser","persona":"Custom User"}
+[2026-03-16T09:35:16.789Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T09:35:18.164Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T09:35:21.431Z] [INFO] [EXPLORE] Starting loop for 3 steps {"goal":"Goal: create sample comment to dm automation\nPersona/Audience: useruser"}
+[2026-03-16T09:35:34.480Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:35:36.570Z] [INFO] [EXPLORE] Gemini Response size: 202
+[2026-03-16T09:35:36.571Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T09:35:55.883Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:36:07.245Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:36:09.705Z] [INFO] [EXPLORE] Gemini Response size: 185
+[2026-03-16T09:36:09.706Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":2}
+[2026-03-16T09:36:29.010Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:36:41.835Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:36:46.776Z] [INFO] [EXPLORE] Gemini Response size: 187
+[2026-03-16T09:36:46.777Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":9}
+[2026-03-16T09:37:04.697Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:37:04.697Z] [INFO] [EXPLORE] Loop finished {"steps":3,"newPages":3}
+[2026-03-16T09:40:41.218Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: create sample comment to dm automation\nPersona/Audience: useruser","persona":"Custom User"}
+[2026-03-16T09:40:41.220Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T09:40:41.645Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T09:40:44.267Z] [INFO] [EXPLORE] Starting loop for 6 steps {"goal":"Goal: create sample comment to dm automation\nPersona/Audience: useruser"}
+[2026-03-16T09:40:55.358Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:40:57.474Z] [INFO] [EXPLORE] Gemini Response size: 291
+[2026-03-16T09:40:57.475Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T09:41:14.761Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:41:28.916Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:41:32.063Z] [INFO] [EXPLORE] Gemini Response size: 161
+[2026-03-16T09:41:32.067Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":8}
+[2026-03-16T09:41:48.652Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:41:58.277Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:42:03.191Z] [INFO] [EXPLORE] Gemini Response size: 234
+[2026-03-16T09:42:03.193Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":13}
+[2026-03-16T09:42:24.859Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:42:37.185Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:42:41.082Z] [INFO] [EXPLORE] Gemini Response size: 198
+[2026-03-16T09:42:41.084Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":16}
+[2026-03-16T09:43:02.790Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T09:43:19.273Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T09:43:22.574Z] [INFO] [EXPLORE] Gemini Response size: 179
+[2026-03-16T09:43:22.576Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T10:01:53.413Z] [ERROR] [EXPLORE] Fatal error during exploration {"error":"[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: fetch failed"}
+[2026-03-16T10:22:11.081Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T10:22:14.768Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T10:22:19.387Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T10:31:34.568Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T10:31:37.774Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T10:31:41.422Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T10:31:57.319Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T10:37:15.359Z] [INFO] [API] Sitemap request for https://slidin.in/dasboard
+[2026-03-16T10:37:17.472Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T10:41:06.004Z] [INFO] [API] Sitemap request for https://slidin.in/dasbard
+[2026-03-16T10:41:07.637Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T10:41:14.872Z] [INFO] [API] Sitemap request for https://slidin.in/dashbard
+[2026-03-16T10:41:15.837Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T10:41:24.422Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashbard","specificUrlsCount":1}
+[2026-03-16T10:41:31.933Z] [WARN] [API] Emergency Stop Requested!
+[2026-03-16T10:41:36.939Z] [INFO] [API] Sitemap request for https://slidin.in/dashbard
+[2026-03-16T10:41:38.308Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T10:56:37.789Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T10:56:37.846Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T10:56:37.846Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T10:56:37.846Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T11:38:31.360Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T11:38:31.403Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T11:38:31.403Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T11:38:31.403Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T11:38:45.708Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T11:38:45.744Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T11:38:45.745Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T11:38:45.745Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T11:40:26.704Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T11:40:32.915Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T11:40:37.130Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T11:42:25.015Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: just explore creating comment to dm automation\nPersona/Audience: user","persona":"Custom User"}
+[2026-03-16T11:42:25.017Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T11:42:25.292Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T11:42:29.420Z] [INFO] [EXPLORE] Starting loop for 3 steps {"goal":"Goal: just explore creating comment to dm automation\nPersona/Audience: user"}
+[2026-03-16T11:42:40.114Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T11:42:42.112Z] [INFO] [EXPLORE] Gemini Response size: 172
+[2026-03-16T11:42:42.112Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T11:43:00.800Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T11:43:11.038Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T11:43:14.775Z] [INFO] [EXPLORE] Gemini Response size: 192
+[2026-03-16T11:43:14.776Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":8}
+[2026-03-16T11:43:31.123Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T11:43:43.739Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T11:43:48.883Z] [INFO] [EXPLORE] Gemini Response size: 158
+[2026-03-16T11:43:48.884Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":11}
+[2026-03-16T11:44:06.041Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T11:44:06.042Z] [INFO] [EXPLORE] Loop finished {"steps":3,"newPages":3}
+[2026-03-16T11:44:30.829Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: just explore creating comment to dm automation\nPersona/Audience: user","persona":"Custom User"}
+[2026-03-16T11:44:30.831Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T11:44:30.887Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T11:44:33.652Z] [INFO] [EXPLORE] Starting loop for 6 steps {"goal":"Goal: just explore creating comment to dm automation\nPersona/Audience: user"}
+[2026-03-16T11:44:41.657Z] [WARN] [API] Emergency Stop Requested!
+[2026-03-16T11:44:46.316Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T11:44:48.943Z] [INFO] [EXPLORE] Gemini Response size: 208
+[2026-03-16T11:44:48.944Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T11:44:48.946Z] [ERROR] [EXPLORE] Fatal error during exploration {"error":"page.waitForTimeout: Target page, context or browser has been closed"}
+[2026-03-16T11:49:30.643Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T11:49:33.801Z] [INFO] [CRAWLER] Found 4 pages for slidin.in
+[2026-03-16T11:52:23.278Z] [INFO] [API] Sitemap request for https://superprofile.bio/signin
+[2026-03-16T11:52:27.130Z] [INFO] [API] Opening browser for manual login {"domain":"superprofile.bio","url":"https://superprofile.bio/signin"}
+[2026-03-16T11:52:30.172Z] [INFO] [LOGIN] Browser opened at https://superprofile.bio/signin. Waiting for user...
+[2026-03-16T11:53:10.078Z] [INFO] [API] Sitemap request for https://superprofile.bio/
+[2026-03-16T11:53:30.160Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://superprofile.bio/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T11:53:47.228Z] [INFO] [API] Sitemap request for https://superprofile.bio/
+[2026-03-16T11:54:07.305Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://superprofile.bio/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T11:54:24.709Z] [INFO] [API] Sitemap request for https://superprofile.bio/
+[2026-03-16T11:54:29.725Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T11:54:44.785Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://superprofile.bio/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T11:54:52.645Z] [INFO] [API] Sitemap request for https://superprofile.bio/in
+[2026-03-16T11:55:13.233Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://superprofile.bio/in\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T11:56:15.012Z] [INFO] [API] Sitemap request for https://labs.google/flow
+[2026-03-16T11:56:33.633Z] [INFO] [CRAWLER] Found 7 pages for labs.google
+[2026-03-16T11:58:12.492Z] [INFO] [API] Discover (Stream) start {"url":"https://labs.google/flow","specificUrlsCount":1}
+[2026-03-16T11:59:48.110Z] [INFO] [API] Sitemap request for https://www.tezdm.com/
+[2026-03-16T12:00:08.688Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://www.tezdm.com/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T12:00:40.041Z] [INFO] [API] Sitemap request for https://www.tezdm.com/
+[2026-03-16T12:01:13.245Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://www.tezdm.com/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T12:01:53.124Z] [INFO] [API] Sitemap request for https://www.tezdm.com/
+[2026-03-16T12:02:13.695Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://www.tezdm.com/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T12:03:47.559Z] [INFO] [API] Sitemap request for https://www.minimax.io/\
+[2026-03-16T12:04:08.796Z] [INFO] [CRAWLER] Found 21 pages for www.minimax.io
+[2026-03-16T13:21:16.193Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T13:21:16.238Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T13:21:16.238Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T13:21:16.239Z] [INFO] [SYSTEM] Output: http://localhost:3001/output/
+[2026-03-16T13:22:11.001Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T13:22:11.002Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T13:22:11.002Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T13:29:03.610Z] [INFO] [API] Sitemap request for linear.app
+[2026-03-16T13:29:03.611Z] [ERROR] [API] Sitemap Error {"error":"Invalid URL"}
+[2026-03-16T13:29:03.620Z] [INFO] [API] Sitemap request for linear.app
+[2026-03-16T13:29:03.620Z] [ERROR] [API] Sitemap Error {"error":"Invalid URL"}
+[2026-03-16T13:29:56.977Z] [INFO] [API] Sitemap request for https://linear.app
+[2026-03-16T13:30:05.827Z] [INFO] [API] Opening browser for manual login {"domain":"linear.app","url":"https://linear.app/"}
+[2026-03-16T13:30:13.334Z] [INFO] [LOGIN] Browser opened at https://linear.app/. Waiting for user...
+[2026-03-16T13:38:17.906Z] [INFO] [LOGIN] Session saved for linear.app {"cookieCount":0,"storageCount":0}
+[2026-03-16T13:38:18.417Z] [INFO] [API] Sitemap request for https://linear.app
+[2026-03-16T13:38:23.859Z] [INFO] [API] Opening browser for manual login {"domain":"linear.app","url":"https://linear.app/"}
+[2026-03-16T13:38:32.561Z] [INFO] [LOGIN] Browser opened at https://linear.app/. Waiting for user...
+[2026-03-16T13:38:37.281Z] [INFO] [LOGIN] Session saved for linear.app {"cookieCount":3,"storageCount":0}
+[2026-03-16T13:38:37.285Z] [INFO] [API] Sitemap request for https://linear.app/
+[2026-03-16T13:38:43.169Z] [INFO] [API] Opening browser for manual login {"domain":"linear.app","url":"https://linear.app/"}
+[2026-03-16T13:38:46.635Z] [ERROR] [LOGIN] Login-start error {"error":"page.goto: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - navigating to \"https://linear.app/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T13:38:46.710Z] [INFO] [LOGIN] Session saved for linear.app {"cookieCount":0,"storageCount":0}
+[2026-03-16T13:38:47.220Z] [INFO] [API] Sitemap request for https://linear.app/
+[2026-03-16T13:38:52.603Z] [INFO] [API] Opening browser for manual login {"domain":"linear.app","url":"https://linear.app/"}
+[2026-03-16T13:38:58.425Z] [INFO] [LOGIN] Browser opened at https://linear.app/. Waiting for user...
+[2026-03-16T13:39:07.171Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T13:39:27.245Z] [ERROR] [API] Sitemap Error {"error":"page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://slidin.in/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T13:39:37.674Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T13:39:40.121Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T13:39:43.081Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/"}
+[2026-03-16T13:39:45.127Z] [ERROR] [LOGIN] Login-start error {"error":"page.goto: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - navigating to \"https://slidin.in/\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T13:39:46.045Z] [INFO] [LOGIN] Session saved for slidin.in {"cookieCount":0,"storageCount":0}
+[2026-03-16T13:39:46.555Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T13:39:47.918Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/"}
+[2026-03-16T13:39:49.580Z] [INFO] [LOGIN] Browser opened at https://slidin.in/. Waiting for user...
+[2026-03-16T13:40:05.672Z] [INFO] [API] Updated backend settings {"headless":true,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T13:40:07.038Z] [INFO] [API] Sitemap request for https://slidin.in/
+[2026-03-16T13:40:08.118Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/"}
+[2026-03-16T13:40:09.582Z] [INFO] [LOGIN] Browser opened at https://slidin.in/. Waiting for user...
+[2026-03-16T13:40:34.406Z] [INFO] [LOGIN] Session saved for slidin.in {"cookieCount":0,"storageCount":2}
+[2026-03-16T13:40:34.912Z] [INFO] [API] Sitemap request for https://slidin.in/
+[2026-03-16T13:40:35.868Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/"}
+[2026-03-16T13:40:37.617Z] [INFO] [LOGIN] Browser opened at https://slidin.in/. Waiting for user...
+[2026-03-16T13:40:39.099Z] [INFO] [LOGIN] Session saved for slidin.in {"cookieCount":0,"storageCount":0}
+[2026-03-16T13:40:39.606Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:40:40.676Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/login"}
+[2026-03-16T13:40:42.340Z] [INFO] [LOGIN] Browser opened at https://slidin.in/login. Waiting for user...
+[2026-03-16T13:40:45.305Z] [INFO] [LOGIN] Session saved for slidin.in {"cookieCount":0,"storageCount":0}
+[2026-03-16T13:40:45.814Z] [INFO] [API] Sitemap request for https://slidin.in/
+[2026-03-16T13:40:46.705Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/"}
+[2026-03-16T13:40:48.551Z] [INFO] [LOGIN] Browser opened at https://slidin.in/. Waiting for user...
+[2026-03-16T13:40:55.072Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:40:56.013Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/login"}
+[2026-03-16T13:40:58.076Z] [INFO] [LOGIN] Browser opened at https://slidin.in/login. Waiting for user...
+[2026-03-16T13:42:33.547Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T13:42:33.548Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T13:42:33.548Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T13:45:19.273Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:45:20.595Z] [ERROR] [API] Sitemap Error {"error":"Too many arguments. If you need to pass more than 1 argument to the function wrap them in an object."}
+[2026-03-16T13:45:32.944Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:45:33.852Z] [ERROR] [API] Sitemap Error {"error":"Too many arguments. If you need to pass more than 1 argument to the function wrap them in an object."}
+[2026-03-16T13:45:59.712Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T13:45:59.714Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T13:45:59.714Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T13:46:07.461Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:46:08.813Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/login"}
+[2026-03-16T13:46:10.243Z] [INFO] [LOGIN] Browser opened at https://slidin.in/login. Waiting for user...
+[2026-03-16T13:47:46.220Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T13:47:48.078Z] [INFO] [CRAWLER] Found 4 pages for slidin.in
+[2026-03-16T13:47:53.006Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in"}
+[2026-03-16T13:47:54.433Z] [INFO] [LOGIN] Browser opened at https://slidin.in. Waiting for user...
+[2026-03-16T13:48:11.011Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:48:11.983Z] [INFO] [API] Opening browser for manual login {"domain":"slidin.in","url":"https://slidin.in/login"}
+[2026-03-16T13:48:13.327Z] [INFO] [LOGIN] Browser opened at https://slidin.in/login. Waiting for user...
+[2026-03-16T13:48:38.444Z] [INFO] [LOGIN] Session saved for slidin.in {"cookieCount":0,"storageCount":2}
+[2026-03-16T13:48:38.955Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T13:48:40.884Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T13:48:46.275Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T13:49:56.688Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: complete comment to dm autoion as a coffe shop owner sending blacfriday20 coupon who comments coupon in any post\nPersona/Audience: user","persona":"Custom User"}
+[2026-03-16T13:49:56.690Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T13:49:56.946Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T13:49:58.934Z] [INFO] [EXPLORE] Starting loop for 7 steps {"goal":"Goal: complete comment to dm autoion as a coffe shop owner sending blacfriday20 coupon who comments coupon in any post\nPersona/Audience: user"}
+[2026-03-16T13:50:11.318Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:50:14.101Z] [INFO] [EXPLORE] Gemini Response size: 201
+[2026-03-16T13:50:14.101Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T13:50:38.321Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:50:48.775Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:50:53.048Z] [INFO] [EXPLORE] Gemini Response size: 182
+[2026-03-16T13:50:53.048Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":8}
+[2026-03-16T13:51:14.777Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:51:28.190Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:51:31.685Z] [INFO] [EXPLORE] Gemini Response size: 244
+[2026-03-16T13:51:31.686Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":13}
+[2026-03-16T13:51:59.163Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:52:09.814Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:52:15.652Z] [INFO] [EXPLORE] Gemini Response size: 226
+[2026-03-16T13:52:15.652Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":16}
+[2026-03-16T13:52:35.858Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:52:49.133Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:52:53.300Z] [INFO] [EXPLORE] Gemini Response size: 290
+[2026-03-16T13:52:53.300Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":10}
+[2026-03-16T13:53:09.617Z] [INFO] [EXPLORE] Step 5 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:53:26.731Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:53:29.562Z] [INFO] [EXPLORE] Gemini Response size: 244
+[2026-03-16T13:53:29.563Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T13:53:50.010Z] [INFO] [EXPLORE] Step 6 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:54:03.154Z] [INFO] [EXPLORE] Sending labeled screenshot to Gemini...
+[2026-03-16T13:54:06.652Z] [INFO] [EXPLORE] Gemini Response size: 233
+[2026-03-16T13:54:06.652Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":9}
+[2026-03-16T13:54:28.567Z] [INFO] [EXPLORE] Step 7 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T13:54:28.568Z] [INFO] [EXPLORE] Loop finished {"steps":7,"newPages":7}
+[2026-03-16T14:08:37.334Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T14:08:37.336Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T14:08:37.336Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T14:08:52.534Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T14:08:52.535Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T14:08:52.535Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T14:09:01.206Z] [WARN] [API] Emergency Stop Requested!
+[2026-03-16T14:09:52.758Z] [INFO] [API] Updated backend settings {"headless":false,"discoverMaxPages":10,"exploreMaxSteps":5}
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 0: Using 2 user actions
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 1: Using 3 user actions
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 2: Using 3 user actions
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 3: Using 2 user actions
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 4: Using 3 user actions
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 5: Using 2 user actions
+[2026-03-16T14:11:18.608Z] [INFO] [RECORD] Scene 6: Using 2 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 0: Using 2 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 1: Using 3 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 2: Using 3 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 3: Using 2 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 4: Using 3 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 5: Using 2 user actions
+[2026-03-16T14:12:03.127Z] [INFO] [RECORD] Scene 6: Using 2 user actions
+[2026-03-16T14:55:11.173Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T14:55:11.176Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T14:55:11.176Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T14:55:30.705Z] [WARN] [API] Emergency Stop Requested!
+[2026-03-16T14:56:26.431Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T14:56:26.432Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T14:56:26.432Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T15:26:28.655Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T15:26:28.657Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T15:26:28.657Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T15:27:02.259Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T15:27:02.261Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T15:27:02.261Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T15:27:10.736Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T15:27:10.737Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T15:27:10.737Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:23:13.436Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T16:23:13.440Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T16:23:13.441Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:23:13.811Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T16:23:13.812Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T16:23:13.812Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:23:31.010Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T16:23:31.011Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T16:23:31.012Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:23:54.620Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T16:23:54.622Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T16:23:54.622Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:28:57.758Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T16:29:03.499Z] [INFO] [CRAWLER] Found 4 pages for slidin.in
+[2026-03-16T16:29:13.139Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T16:29:18.378Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T16:29:31.186Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":1}
+[2026-03-16T16:30:26.142Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: create and complete a sample comment to  dm automation from dashboard\nPersona/Audience: user","persona":"Custom User"}
+[2026-03-16T16:30:26.144Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T16:30:26.419Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T16:30:28.290Z] [INFO] [EXPLORE] Starting loop for 8 steps {"goal":"Goal: create and complete a sample comment to  dm automation from dashboard\nPersona/Audience: user"}
+[2026-03-16T16:30:42.700Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T16:30:44.977Z] [INFO] [EXPLORE] Gemini Response size: 175
+[2026-03-16T16:30:44.978Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T16:31:02.950Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T16:31:17.308Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T16:31:20.432Z] [INFO] [EXPLORE] Gemini Response size: 186
+[2026-03-16T16:31:20.433Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":13}
+[2026-03-16T16:31:37.083Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T16:31:47.702Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T16:31:49.924Z] [INFO] [EXPLORE] Gemini Response size: 239
+[2026-03-16T16:31:49.925Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":16}
+[2026-03-16T16:32:17.011Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T16:32:32.139Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T16:32:35.097Z] [INFO] [EXPLORE] Gemini Response size: 179
+[2026-03-16T16:32:35.097Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T16:32:53.769Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T16:33:05.137Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T16:33:07.890Z] [INFO] [EXPLORE] Gemini Response size: 213
+[2026-03-16T16:33:07.890Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":9}
+[2026-03-16T16:33:29.917Z] [INFO] [EXPLORE] Step 5 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T16:33:41.972Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T16:33:52.331Z] [INFO] [EXPLORE] Gemini Response size: 293
+[2026-03-16T16:33:52.332Z] [INFO] [EXPLORE] Goal accomplished {"reason":"The previous actions indicate that the 'Comment to DM' automation creation flow (clicking the button, entering keywords, and clicking 'Launch Automation') has already been performed. Returning to the dashboard confirms the process is complete."}
+[2026-03-16T16:33:52.332Z] [INFO] [EXPLORE] Loop finished {"steps":5,"newPages":5}
+[2026-03-16T16:38:23.622Z] [INFO] [API] Sitemap request for https://slidin.in/dashboardhttps://slidin.in
+[2026-03-16T16:38:26.146Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T16:39:07.481Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T16:39:10.288Z] [INFO] [CRAWLER] Found 4 pages for slidin.in
+[2026-03-16T16:40:48.381Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T16:40:48.382Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T16:40:48.382Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:40:56.249Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T16:40:56.250Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T16:40:56.250Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T16:42:09.670Z] [INFO] [API] Sitemap request for https://slidin.in
+[2026-03-16T16:42:13.645Z] [INFO] [CRAWLER] Found 4 pages for slidin.in
+[2026-03-16T19:16:20.868Z] [INFO] [API] Sitemap request for https://slidin.inhttps://slidin.in/dashboard
+[2026-03-16T19:16:21.035Z] [ERROR] [API] Sitemap Error {"error":"page.goto: net::ERR_NAME_NOT_RESOLVED at https://slidin.inhttps//slidin.in/dashboard\nCall log:\n\u001b[2m  - navigating to \"https://slidin.inhttps//slidin.in/dashboard\", waiting until \"networkidle\"\u001b[22m\n"}
+[2026-03-16T19:16:30.687Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T19:16:36.156Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T19:16:55.061Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":3}
+[2026-03-16T19:19:34.238Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: Show the automations overview\nPersona/Audience: CEO\nImportant Elements to consider interacting with:\n[tab] Automations","persona":"Custom User"}
+[2026-03-16T19:19:34.239Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T19:19:34.566Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T19:19:37.406Z] [INFO] [EXPLORE] Starting loop for 3 steps {"goal":"Goal: Show the automations overview\nPersona/Audience: CEO\nImportant Elements to consider interacting with:\n[tab] Automations"}
+[2026-03-16T19:19:47.891Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:19:50.251Z] [INFO] [EXPLORE] Gemini Response size: 172
+[2026-03-16T19:19:50.252Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":4}
+[2026-03-16T19:20:12.392Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard/automations"}
+[2026-03-16T19:20:28.430Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:20:39.891Z] [INFO] [EXPLORE] Gemini Response size: 257
+[2026-03-16T19:20:39.892Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":8}
+[2026-03-16T19:21:05.574Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard/automations"}
+[2026-03-16T19:21:17.884Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:21:25.257Z] [INFO] [EXPLORE] Gemini Response size: 270
+[2026-03-16T19:21:25.258Z] [INFO] [EXPLORE] Goal accomplished {"reason":"The screen currently displays the list of active and configured automations ('My Automations'), which provides a high-level overview of the automation workflows, meeting the CEO's goal of seeing the automations overview."}
+[2026-03-16T19:21:25.258Z] [INFO] [EXPLORE] Loop finished {"steps":2,"newPages":2}
+[2026-03-16T19:21:42.875Z] [INFO] [SCRIPT] Searching for 5 pages in 5 analyses
+[2026-03-16T19:21:42.875Z] [INFO] [SCRIPT] Generating script for 5 analyses
+[2026-03-16T19:24:26.130Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T19:24:31.079Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T19:24:41.479Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":5}
+[2026-03-16T19:30:40.998Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: explore comment to dm automation\nPersona/Audience: creator\nImportant Elements to consider interacting with:\n[menu] COMMENT TO DM","persona":"Custom User"}
+[2026-03-16T19:30:40.999Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T19:30:41.614Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T19:30:44.287Z] [INFO] [EXPLORE] Starting loop for 7 steps {"goal":"Goal: explore comment to dm automation\nPersona/Audience: creator\nImportant Elements to consider interacting with:\n[menu] COMMENT TO DM"}
+[2026-03-16T19:30:57.875Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:31:01.135Z] [INFO] [EXPLORE] Gemini Response size: 196
+[2026-03-16T19:31:01.136Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T19:31:18.046Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:31:33.408Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:31:37.402Z] [INFO] [EXPLORE] Gemini Response size: 216
+[2026-03-16T19:31:37.403Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":14}
+[2026-03-16T19:31:54.505Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:32:12.563Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:32:16.722Z] [INFO] [EXPLORE] Gemini Response size: 223
+[2026-03-16T19:32:16.723Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T19:32:33.014Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:32:57.807Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:33:01.553Z] [INFO] [EXPLORE] Gemini Response size: 227
+[2026-03-16T19:33:01.553Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":9}
+[2026-03-16T19:33:24.514Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:33:36.800Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:33:47.719Z] [INFO] [EXPLORE] Gemini Response size: 267
+[2026-03-16T19:33:47.720Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":18}
+[2026-03-16T19:34:05.370Z] [INFO] [EXPLORE] Step 5 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:34:10.711Z] [WARN] [API] Emergency Stop Requested!
+[2026-03-16T19:34:17.526Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:34:22.781Z] [INFO] [EXPLORE] Gemini Response size: 228
+[2026-03-16T19:34:22.783Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":4}
+[2026-03-16T19:34:22.786Z] [ERROR] [EXPLORE] Fatal error during exploration {"error":"page.waitForTimeout: Target page, context or browser has been closed"}
+[2026-03-16T19:35:21.431Z] [INFO] [SCRIPT] Searching for 4 pages in 10 analyses
+[2026-03-16T19:35:21.432Z] [INFO] [SCRIPT] Generating script for 4 analyses
+[2026-03-16T19:38:07.526Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T19:38:07.527Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T19:38:07.527Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T19:38:15.020Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T19:38:15.022Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T19:38:15.022Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T19:39:18.405Z] [INFO] [SCRIPT] Searching for 5 pages in 10 analyses
+[2026-03-16T19:39:18.407Z] [INFO] [SCRIPT] Generating script for 5 analyses
+[2026-03-16T19:39:54.967Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":2}
+[2026-03-16T19:41:15.887Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: explore comment to dm automation,change automation name to blackfriday sale or smtng\nPersona/Audience: creator\nImportant Elements to consider interacting with:\n[menu] COMMENT TO DM, [button] COMMENT TO DM","persona":"Custom User"}
+[2026-03-16T19:41:15.889Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T19:41:16.169Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T19:41:18.130Z] [INFO] [EXPLORE] Starting loop for 7 steps {"goal":"Goal: explore comment to dm automation,change automation name to blackfriday sale or smtng\nPersona/Audience: creator\nImportant Elements to consider interacting with:\n[menu] COMMENT TO DM, [button] COMMENT TO DM"}
+[2026-03-16T19:41:29.679Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:41:31.866Z] [INFO] [EXPLORE] Gemini Response size: 165
+[2026-03-16T19:41:31.867Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T19:41:58.918Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:42:12.368Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:42:15.451Z] [INFO] [EXPLORE] Gemini Response size: 169
+[2026-03-16T19:42:15.452Z] [INFO] [EXPLORE] Executing decision {"action":"type","elementId":8}
+[2026-03-16T19:42:31.755Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:42:41.154Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:42:47.038Z] [INFO] [EXPLORE] Gemini Response size: 227
+[2026-03-16T19:42:47.039Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":14}
+[2026-03-16T19:43:04.808Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:43:20.271Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:43:28.412Z] [INFO] [EXPLORE] Gemini Response size: 247
+[2026-03-16T19:43:28.414Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":12}
+[2026-03-16T19:43:45.770Z] [INFO] [EXPLORE] Step 4 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:44:03.177Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:44:08.298Z] [INFO] [EXPLORE] Gemini Response size: 201
+[2026-03-16T19:44:08.298Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":13}
+[2026-03-16T19:44:37.763Z] [INFO] [EXPLORE] Step 5 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:44:52.024Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:44:59.324Z] [INFO] [EXPLORE] Gemini Response size: 281
+[2026-03-16T19:44:59.325Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":8}
+[2026-03-16T19:45:16.395Z] [INFO] [EXPLORE] Step 6 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:45:27.143Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T19:45:33.139Z] [INFO] [EXPLORE] Gemini Response size: 229
+[2026-03-16T19:45:33.139Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":18}
+[2026-03-16T19:45:52.746Z] [INFO] [EXPLORE] Step 7 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T19:45:52.747Z] [INFO] [EXPLORE] Loop finished {"steps":7,"newPages":7}
+[2026-03-16T19:46:18.718Z] [INFO] [SCRIPT] Searching for 14 pages in 9 analyses
+[2026-03-16T19:46:18.719Z] [WARN] [SCRIPT] Could not find analysis for pageId: /Users/puttamanikanta/Desktop/code projects/GENROLL/output/slidin.in/result_1773689468206.png
+[2026-03-16T19:46:18.720Z] [WARN] [SCRIPT] Could not find analysis for pageId: /Users/puttamanikanta/Desktop/code projects/GENROLL/output/slidin.in/result_1773689504429.png
+[2026-03-16T19:46:18.720Z] [WARN] [SCRIPT] Could not find analysis for pageId: /Users/puttamanikanta/Desktop/code projects/GENROLL/output/slidin.in/result_1773689543820.png
+[2026-03-16T19:46:18.720Z] [WARN] [SCRIPT] Could not find analysis for pageId: /Users/puttamanikanta/Desktop/code projects/GENROLL/output/slidin.in/dashboard_automations.png
+[2026-03-16T19:46:18.720Z] [WARN] [SCRIPT] Could not find analysis for pageId: /Users/puttamanikanta/Desktop/code projects/GENROLL/output/slidin.in/dashboard_posts.png
+[2026-03-16T19:46:18.720Z] [INFO] [SCRIPT] Generating script for 9 analyses
+[2026-03-16T19:49:04.117Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T19:49:10.521Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T19:49:18.868Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":5}
+[2026-03-16T19:49:25.393Z] [WARN] [API] Emergency Stop Requested!
+[2026-03-16T19:56:28.440Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T19:56:28.443Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T19:56:28.443Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T19:56:28.771Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T19:56:28.772Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T19:56:28.773Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T19:56:47.074Z] [INFO] [SYSTEM] Starting GENROLL Backend...
+[2026-03-16T19:56:47.075Z] [INFO] [SYSTEM] GENROLL API running at http://localhost:3001
+[2026-03-16T19:56:47.075Z] [INFO] [SYSTEM] Health: http://localhost:3001/api/health
+[2026-03-16T19:58:18.941Z] [INFO] [API] Sitemap request for https://slidin.in/dashboardhttps://slidin.in/dashboard
+[2026-03-16T19:58:23.276Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T19:58:55.575Z] [INFO] [API] Sitemap request for https://slidin.in/dashboard
+[2026-03-16T19:59:01.841Z] [INFO] [CRAWLER] Found 5 pages for slidin.in
+[2026-03-16T19:59:15.163Z] [INFO] [API] Discover (Stream) start {"url":"https://slidin.in/dashboard","specificUrlsCount":5}
+[2026-03-16T20:05:57.582Z] [INFO] [EXPLORE] Initiation Request {"targetUrl":"https://slidin.in/dashboard","domain":"slidin.in","prompt":"Goal: Explore comment to dm settings\nPersona/Audience: Social Media Manager\nImportant Elements to consider interacting with:\n[button] COMMENT TO DM","persona":"Custom User"}
+[2026-03-16T20:05:57.584Z] [INFO] [EXPLORE] Starting exploration agent...
+[2026-03-16T20:05:58.117Z] [INFO] [EXPLORE] Navigating to https://slidin.in/dashboard...
+[2026-03-16T20:06:03.743Z] [INFO] [EXPLORE] Starting loop for 3 steps {"goal":"Goal: Explore comment to dm settings\nPersona/Audience: Social Media Manager\nImportant Elements to consider interacting with:\n[button] COMMENT TO DM"}
+[2026-03-16T20:06:12.756Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T20:06:15.019Z] [INFO] [EXPLORE] Gemini Response size: 282
+[2026-03-16T20:06:15.020Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":7}
+[2026-03-16T20:06:32.296Z] [INFO] [EXPLORE] Step 1 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T20:06:49.694Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T20:06:53.288Z] [INFO] [EXPLORE] Gemini Response size: 208
+[2026-03-16T20:06:53.289Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":10}
+[2026-03-16T20:07:12.830Z] [INFO] [EXPLORE] Step 2 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T20:07:26.977Z] [INFO] [EXPLORE] Sending clean screenshot to Gemini...
+[2026-03-16T20:07:29.843Z] [INFO] [EXPLORE] Gemini Response size: 220
+[2026-03-16T20:07:29.843Z] [INFO] [EXPLORE] Executing decision {"action":"click","elementId":17}
+[2026-03-16T20:07:51.555Z] [INFO] [EXPLORE] Step 3 complete {"url":"https://slidin.in/dashboard"}
+[2026-03-16T20:07:51.556Z] [INFO] [EXPLORE] Loop finished {"steps":3,"newPages":3}
+[2026-03-16T20:13:38.845Z] [INFO] [SCRIPT] Searching for 2 pages in 8 analyses
+[2026-03-16T20:13:38.846Z] [INFO] [SCRIPT] Generating script for 2 analyses

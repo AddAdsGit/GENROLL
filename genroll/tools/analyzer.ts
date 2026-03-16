@@ -10,7 +10,12 @@ Respond in valid JSON only (no markdown, no code fences). Use this exact structu
   "purpose": "One sentence describing what this page is for",
   "tag": "feature-rich" OR "simple" OR "login-required",
   "interactiveElements": [
-    {"type": "button|link|input|dropdown|toggle|tab|menu", "label": "visible text", "description": "what it does"}
+    {
+      "type": "button|link|input|dropdown|toggle|tab|menu", 
+      "label": "visible text", 
+      "description": "what it does",
+      "selector": "a highly specific playwright-compatible selector (e.g. 'text=Dashboard', 'button:has-text(\"Create\")', 'input[name=\"email\"]')"
+    }
   ],
   "suggestedActions": ["Human-readable action descriptions like 'Click the Create Project button'"]
 }
@@ -48,6 +53,7 @@ export async function analyzePage(pageInfo: PageInfo): Promise<PageAnalysis> {
                 type: el.type || 'unknown',
                 label: el.label || '',
                 description: el.description || '',
+                selector: el.selector || (el.label ? `text="${el.label}"` : undefined),
             })),
             suggestedActions: parsed.suggestedActions || [],
         };

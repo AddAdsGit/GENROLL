@@ -2,15 +2,19 @@ import express from 'express';
 import cors from 'cors';
 import * as path from 'path';
 import * as fs from 'fs';
+import { execSync } from 'child_process';
 import { crawlApp } from './tools/crawler.js';
 import { screenshotAllPages } from './tools/screenshotter.js';
-import { analyzeAllPages } from './tools/analyzer.js';
+import { analyzeAllPages, analyzePage } from './tools/analyzer.js';
 import { recordInteractions, RecordingAction } from './tools/recorder.js';
 import { generateScript } from './tools/scriptwriter.js';
 import { narrateScript } from './tools/narrator.js';
 import { compileVideo } from './tools/compiler.js';
 import { closeBrowser, getBrowser, createPage } from './utils/browser.js';
 import { saveSession, hasSession, clearSession, getDashboardUrl } from './utils/session.js';
+import { analyzeImage } from './utils/gemini.js';
+import { extractInteractiveElements } from './utils/dom_scanner.js';
+import { logger } from './utils/logger.js';
 import 'dotenv/config';
 
 const app = express();
@@ -22,9 +26,32 @@ app.use(express.json());
 // Serve output files (screenshots, videos, etc.)
 app.use('/output', express.static(path.join(process.cwd(), 'output')));
 
+// ── Global Backend Settings ──
+let backendSettings = {
+    headless: true,
+    discoverMaxPages: 10,
+    exploreMaxSteps: 5
+};
+
+app.post('/api/settings', (req, res) => {
+    const { headless, discoverMaxPages, exploreMaxSteps } = req.body;
+    if (headless !== undefined) backendSettings.headless = headless;
+    if (discoverMaxPages !== undefined) backendSettings.discoverMaxPages = discoverMaxPages;
+    if (exploreMaxSteps !== undefined) backendSettings.exploreMaxSteps = exploreMaxSteps;
+    
+    if (discoverMaxPages !== undefined) backendSettings.discoverMaxPages = discoverMaxPages;
+    if (exploreMaxSteps !== undefined) backendSettings.exploreMaxSteps = exploreMaxSteps;
+    
+    logger.info('API', `Updated backend settings`, backendSettings);
+    res.json({ success: true, settings: backendSettings });
+});
+
 // ── Emergency Stop ──
+export let globalKilled = false;
+
 app.post('/api/kill', async (_req, res) => {
-    console.log('\n🚨 [API] Emergency Stop Requested!');
+    logger.warn('API', 'Emergency Stop Requested!');
+    globalKilled = true;
     try {
         await closeBrowser();
         if (activeLoginContext) {
@@ -57,7 +84,7 @@ app.post('/api/login-start', async (req, res) => {
         const domain = new URL(url).hostname;
         activeLoginDomain = domain;
 
-        console.log(`\n🔐 [API] Opening browser for manual login: ${domain}`);
+        logger.info('API', `Opening browser for manual login`, { domain, url });
 
         // Close any previous login browser
         if (activeLoginContext) {
@@ -74,8 +101,7 @@ app.post('/api/login-start', async (req, res) => {
         const page = await activeLoginContext.newPage();
         await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
 
-        console.log(`[Login] 🖥️ Browser opened at: ${url}`);
-        console.log(`[Login] Waiting for user to log in manually...`);
+        logger.info('Login', `Browser opened at ${url}. Waiting for user...`);
 
         res.json({
             success: true,
@@ -83,7 +109,7 @@ app.post('/api/login-start', async (req, res) => {
             message: `Browser opened at ${url}. Log in manually, then click "I'm Logged In" in GENROLL.`,
         });
     } catch (error: any) {
-        console.error('❌ Login-start error:', error);
+        logger.error('Login', 'Login-start error', { error: error.message });
         res.status(500).json({ error: error.message });
     }
 });
@@ -118,6 +144,17 @@ app.post('/api/login-complete', async (_req, res) => {
         const dashboardUrl = activePage ? activePage.url() : undefined;
         saveSession(domain, cookies, storageData, dashboardUrl);
 
+        // EXTRA: If the final domain is different (e.g. x.com -> app.x.com), save for the final domain too
+        if (dashboardUrl) {
+            try {
+                const finalDomain = new URL(dashboardUrl).hostname;
+                if (finalDomain !== domain) {
+                    saveSession(finalDomain, cookies, storageData, dashboardUrl);
+                    logger.info('Login', `Cross-domain session detected. Saved for ${finalDomain} as well.`);
+                }
+            } catch (e) {}
+        }
+
         // Get current URL for confirmation
         const currentUrl = dashboardUrl || 'unknown';
         const pageTitle = activePage ? await activePage.title() : 'unknown';
@@ -126,7 +163,7 @@ app.post('/api/login-complete', async (_req, res) => {
         await activeLoginContext.browser()?.close().catch(() => { });
         activeLoginContext = null;
 
-        console.log(`[Login] ✅ Session saved! ${cookies.length} cookies, ${Object.keys(storageData).length} storage items for ${domain}`);
+        logger.info('Login', `Session saved for ${domain}`, { cookieCount: cookies.length, storageCount: Object.keys(storageData).length });
         res.json({
             success: true,
             domain,
@@ -134,156 +171,208 @@ app.post('/api/login-complete', async (_req, res) => {
             pageTitle,
             cookieCount: cookies.length,
             storageCount: Object.keys(storageData).length,
-            message: `Session saved for ${domain}. Discovery will now see dashboard pages.`,
+            message: `Session saved. Discovery will now see dashboard pages for ${domain} and its app.`,
         });
     } catch (error: any) {
-        console.error('❌ Login-complete error:', error);
+        logger.error('Login', 'Login-complete error', { error: error.message });
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ── Sitemap: Fast Link Discovery ──
+app.post('/api/sitemap', async (req, res) => {
+    const { url } = req.body;
+    if (!url) return res.status(400).json({ error: 'URL is required' });
+
+    try {
+        logger.info('API', `Sitemap request for ${url}`);
+        const domain = new URL(url).hostname;
+        const { skipLoginCheck = false } = req.body;
+        
+        // ── Step 0: Login Check Before Sitemap ──
+        if (!skipLoginCheck) {
+            const hasSavedSession = hasSession(domain);
+            const { context: checkCtx, page: checkPage } = await createPage(hasSavedSession ? domain : undefined, backendSettings.headless);
+            let loginCheck: any;
+            try {
+                await checkPage.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
+                loginCheck = await isLoginPage(checkPage, url);
+            } finally {
+                await checkCtx.close();
+            }
+
+            if (loginCheck.isLogin) {
+                if (hasSavedSession) clearSession(domain);
+                return res.status(401).json({ error: 'auth_required', reason: loginCheck.reason, loginUrl: loginCheck.loginUrl });
+            }
+        }
+
+        // Fast Link Extraction
+        const pages = await crawlApp(url, domain);
+        
+        logger.info('Crawler', `Found ${pages.length} pages for ${domain}`);
+        res.json({ domain, pages });
+    } catch (error: any) {
+        logger.error('API', 'Sitemap Error', { error: error.message });
         res.status(500).json({ error: error.message });
     }
 });
 
 // ── Discover: Crawl + Screenshot + Analyze (with smart login detection) ──
-app.post('/api/discover', async (req, res) => {
-    const { url, maxPages = 10, skipLoginCheck = false, headless = true } = req.body;
-    if (!url) return res.status(400).json({ error: 'URL is required' });
+// ── Discover: Streaming (SSE) ──
+app.post('/api/discover-stream', async (req, res) => {
+    const { url, maxPages = 10, skipLoginCheck = false, headless = true, specificUrls } = req.body;
+    if (!url && !specificUrls) return res.status(400).json({ error: 'URL or specificUrls required' });
+
+    globalKilled = false; 
+
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+    });
+
+    const sendEvent = (step: string, data: any) => {
+        res.write(`data: ${JSON.stringify({ step, ...data })}\n\n`);
+    };
 
     try {
-        console.log(`\n🔍 [API] Discover: ${url}${skipLoginCheck ? ' (post-login, skipping auth check)' : ''}`);
-        const domain = new URL(url).hostname;
+        const domain = new URL(url || (specificUrls && specificUrls[0])).hostname;
+        logger.info('API', `Discover (Stream) start`, { url, specificUrlsCount: specificUrls?.length });
         const outputDir = path.join(process.cwd(), 'output', domain);
         fs.mkdirSync(outputDir, { recursive: true });
 
+        sendEvent('init', { domain });
+
         const hasSavedSession = hasSession(domain);
 
-        // ── Helper: Check if a page is a login/auth page ──
-        async function isLoginPage(page: any, originalUrl: string): Promise<{ isLogin: boolean; reason: string; loginUrl: string }> {
-            const finalUrl = page.url();
-            const enteredPath = new URL(originalUrl).pathname;
-            const landedPath = new URL(finalUrl).pathname;
-
-            // Check if we redirected to a login-looking page from a non-login page
-            const redirectedToLogin = (landedPath.includes('login') || landedPath.includes('signin')) && 
-                                     !(enteredPath.includes('login') || enteredPath.includes('signin'));
-
-            const hasPasswordField = await page.evaluate(() =>
-                document.querySelector('input[type="password"]') !== null
-            );
-
-            const title = (await page.title()).toLowerCase();
-            const loginHints = ['login', 'log in', 'sign in', 'signin', 'auth', 'welcome back'];
-            
-            // Only flag title if it doesn't also mention dashboard/overview (common for logged in pages)
-            const titleHint = loginHints.some(h => title.includes(h)) && 
-                              !title.includes('dashboard') && 
-                              !title.includes('overview') &&
-                              !title.includes('home');
-
-            if (redirectedToLogin || hasPasswordField || titleHint) {
-                const reason = redirectedToLogin ? 'Page redirected to login'
-                    : hasPasswordField ? 'Login form detected'
-                    : 'Page title suggests login';
-                return { isLogin: true, reason, loginUrl: finalUrl };
-            }
-            return { isLogin: false, reason: '', loginUrl: '' };
-        }
-
-        // ── Step 0: Check entry URL (SKIP if user just logged in) ──
+        // ── Step 0: Login Check ──
         if (!skipLoginCheck) {
-            console.log(`[Discover] Checking entry page: ${url} (headless=${headless})`);
-            const { context: checkCtx, page: checkPage } = await createPage(hasSavedSession ? domain : undefined, headless);
+            sendEvent('status', { detail: 'Checking for login wall...', progress: 5 });
+            const { context: checkCtx, page: checkPage } = await createPage(hasSavedSession ? domain : undefined, backendSettings.headless);
             try {
-                await checkPage.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
-                const loginCheck = await isLoginPage(checkPage, url);
+                await checkPage.goto(url || specificUrls[0], { waitUntil: 'networkidle', timeout: 20000 });
+                const loginCheck = await isLoginPage(checkPage, url || specificUrls[0]);
 
                 if (loginCheck.isLogin) {
-                    if (hasSavedSession) {
-                        console.log(`[Discover] ⚠️ Stale session for ${domain} — clearing`);
-                        clearSession(domain);
-                    }
-                    console.log(`[Discover] 🔐 Entry page needs login: ${loginCheck.reason}`);
-                    await checkCtx.close();
-                    return res.json({
-                        needsLogin: true,
-                        domain,
-                        loginUrl: loginCheck.loginUrl,
-                        reason: loginCheck.reason,
-                    });
+                    if (hasSavedSession) clearSession(domain);
+                    sendEvent('auth_required', { reason: loginCheck.reason, loginUrl: loginCheck.loginUrl });
+                    res.end();
+                    return;
                 }
-            } catch (err) {
-                console.warn(`[Discover] Entry page check failed, proceeding`);
             } finally {
                 await checkCtx.close();
             }
-        } else {
-            console.log(`[Discover] ✅ Post-login — skipping auth check, using saved session`);
         }
 
-        // ── Step 1: Crawl ──
-        const dashboardUrl = getDashboardUrl(domain);
-        let pages = await crawlApp(url, domain);
+        // ── Step 1: Crawl (Skip if specificUrls provided) ──
+        let foundPages: any[] = [];
+        if (specificUrls && specificUrls.length > 0) {
+            foundPages = specificUrls.map((u: string) => ({ url: u, path: new URL(u).pathname }));
+        } else {
+            sendEvent('status', { detail: 'Crawling site structure...', progress: 15 });
+            const dashboardUrl = getDashboardUrl(domain);
+            let pagesToCrawl = [url];
+            if (dashboardUrl && dashboardUrl !== url) pagesToCrawl.push(dashboardUrl);
 
-        // Also crawl from dashboard URL if available
-        if (dashboardUrl && dashboardUrl !== url) {
-            console.log(`[Discover] Also crawling dashboard: ${dashboardUrl}`);
-            const dashPages = await crawlApp(dashboardUrl, domain);
-            const existing = new Set(pages.map(p => p.url));
-            for (const dp of dashPages) {
-                if (!existing.has(dp.url)) pages.push(dp);
+            const seen = new Set<string>();
+            for (const startUrl of pagesToCrawl) {
+                const resultPages = await crawlApp(startUrl, domain);
+                for (const p of resultPages) {
+                    if (!seen.has(p.url)) {
+                        seen.add(p.url);
+                        foundPages.push(p);
+                    }
+                }
             }
         }
 
-        const pagesToProcess = pages.slice(0, maxPages);
+        sendEvent('status', { detail: `Found ${foundPages.length} pages. Starting analysis...`, progress: 30, total: foundPages.length });
 
-        // ── Step 2: Screenshot with login detection per-page ──
-        // Check each page — if any is a login page, STOP and ask for auth
-        console.log(`[Discover] Screenshotting ${pagesToProcess.length} pages (headless=${headless})`)
-        const screenshotted = [];
-        for (const pageInfo of pagesToProcess) {
-            const { context: ssCtx, page: ssPage } = await createPage(domain, headless);
+        const pagesToProcess = foundPages.slice(0, maxPages);
+        const screenshotted: any[] = [];
+        const analyses: any[] = [];
+        const landedSeen = new Set<string>(); // Deduplicate by the URL we actually LANDED on
+
+        // ── Step 2 & 3: Screenshot & Analyze (Iteratively) ──
+        for (let i = 0; i < pagesToProcess.length; i++) {
+            if (globalKilled) {
+                console.log('[Discover] Stopping loop early due to kill request.');
+                break;
+            }
+            const pageInfo = pagesToProcess[i];
+            const currentProgress = 30 + Math.floor((i / pagesToProcess.length) * 60);
+            sendEvent('status', { detail: `Processing ${i + 1}/${pagesToProcess.length}: ${pageInfo.path}`, progress: currentProgress });
+
+            const { context: ssCtx, page: ssPage } = await createPage(domain, backendSettings.headless);
             try {
-                await ssPage.goto(pageInfo.url, { waitUntil: 'networkidle', timeout: 20000 });
+                const navigationResult = await ssPage.goto(pageInfo.url, { waitUntil: 'networkidle', timeout: 20000 }).catch(e => {
+                    console.warn(`[Discover] ⚠️ Navigation failed for ${pageInfo.url}:`, e.message);
+                    return null;
+                });
+                
+                if (!navigationResult) continue;
 
-                // Check if THIS page is a login page (skip if user just logged in)
-                if (!skipLoginCheck) {
-                    const loginCheck = await isLoginPage(ssPage, pageInfo.url);
-                    if (loginCheck.isLogin) {
-                        console.log(`[Discover] 🔐 Auth page hit during crawl: ${pageInfo.url} → ${loginCheck.reason}`);
-                        await ssCtx.close();
-                        await closeBrowser();
+                const landedUrl = ssPage.url();
+                const normalizedLanded = landedUrl.split('#')[0].replace(/\/$/, ''); // Basic normalization
+                
+                if (landedSeen.has(normalizedLanded)) {
+                    console.log(`[Discover] ⏭️ Skipping ${pageInfo.path} - already processed landed URL: ${normalizedLanded}`);
+                    continue;
+                }
+                landedSeen.add(normalizedLanded);
 
-                        // Return what we have so far + needsLogin
-                        return res.json({
-                            needsLogin: true,
-                            domain,
-                            loginUrl: loginCheck.loginUrl,
-                            reason: `${loginCheck.reason} (at ${pageInfo.path})`,
-                            partialPages: screenshotted.length,
-                        });
-                    }
+                // Periodic check for login walls that might appear after navigation
+                const loginCheck = await isLoginPage(ssPage, pageInfo.url);
+                if (loginCheck.isLogin) {
+                    sendEvent('auth_required', { reason: `Login required at ${pageInfo.path}`, loginUrl: loginCheck.loginUrl });
+                    res.end();
+                    return;
                 }
 
-                // Not a login page — take screenshot
                 const safeName = pageInfo.path.replace(/\//g, '_').replace(/^_/, '') || 'home';
                 const filepath = path.join(outputDir, `${safeName}.png`);
                 await ssPage.screenshot({ path: filepath, fullPage: true });
                 pageInfo.screenshotPath = filepath;
+
+                // Analyze immediately
+                const analysis = await analyzePage(pageInfo);
+                
+                // Construct result
+                const result = {
+                    id: filepath, // Unique ID for selection
+                    url: analysis.page.url,
+                    title: analysis.page.title || analysis.page.path,
+                    path: analysis.page.path,
+                    screenshot: `/output/${domain}/${path.basename(analysis.page.screenshotPath)}`,
+                    purpose: analysis.purpose,
+                    tag: analysis.tag,
+                    elements: analysis.interactiveElements.length,
+                    actions: analysis.suggestedActions.length,
+                    interactiveElements: analysis.interactiveElements,
+                    suggestedActions: analysis.suggestedActions,
+                };
+
+                analyses.push(analysis);
                 screenshotted.push(pageInfo);
-                console.log(`[Discover] ✅ ${pageInfo.path}`);
+                
+                // Emit the page analysis
+                sendEvent('analyzed', { page: result });
+
             } catch (err) {
-                console.warn(`[Discover] ⚠️ Failed: ${pageInfo.url}`);
+                console.warn(`[Discover] ⚠️ Failed ${pageInfo.url}:`, err);
             } finally {
                 await ssCtx.close();
             }
         }
 
-        // ── Step 3: Analyze ──
-        const analyses = await analyzeAllPages(screenshotted, outputDir);
         await closeBrowser();
 
         // Save manifest
         const manifest = {
             url, domain,
-            totalPagesFound: pages.length,
+            totalPagesFound: foundPages.length,
             pagesProcessed: analyses.length,
             pages: screenshotted,
             analyses,
@@ -291,29 +380,359 @@ app.post('/api/discover', async (req, res) => {
         };
         fs.writeFileSync(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
-        // Return results with relative paths for the frontend
-        const result = analyses.map(a => ({
-            url: a.page.url,
-            title: a.page.title || a.page.path,
-            path: a.page.path,
-            screenshot: `/output/${domain}/${path.basename(a.page.screenshotPath)}`,
-            purpose: a.purpose,
-            tag: a.tag,
-            elements: a.interactiveElements.length,
-            actions: a.suggestedActions.length,
-            interactiveElements: a.interactiveElements,
-            suggestedActions: a.suggestedActions,
-        }));
+        sendEvent('done', { domain, analyzedPages: analyses.length });
 
-        res.json({
-            domain,
-            totalPages: pages.length,
-            analyzedPages: result.length,
-            pages: result,
-        });
     } catch (error: any) {
-        console.error('❌ Discover error:', error);
-        res.status(500).json({ error: error.message });
+        logger.error('API', 'Discover Stream Error', { error: error.message, stack: error.stack });
+        sendEvent('error', { message: error.message });
+    } finally {
+        res.end();
+    }
+});
+
+// Helper: Check if a page is a login/auth page
+async function isLoginPage(page: any, originalUrl: string): Promise<{ isLogin: boolean; reason: string; loginUrl: string }> {
+    const finalUrl = page.url();
+    const enteredPath = new URL(originalUrl).pathname;
+    let landedPath = '/';
+    try {
+        landedPath = new URL(finalUrl).pathname;
+    } catch { }
+
+    const redirectedToLogin = (landedPath.includes('login') || landedPath.includes('signin')) &&
+        !(enteredPath.includes('login') || enteredPath.includes('signin'));
+
+    const isExplicitLogin = enteredPath.includes('login') || enteredPath.includes('signin');
+
+    const hasPasswordField = await page.evaluate(() =>
+        document.querySelector('input[type="password"]') !== null
+    );
+
+    const title = (await page.title()).toLowerCase();
+    const loginKeywords = ['login', 'log in', 'sign in', 'signin', 'auth', 'welcome back', 'sign up', 'signup'];
+    const dashboardKeywords = ['dashboard', 'logout', 'log out', 'sign out', 'signout', 'overview', 'home', 'project', 'account', 'settings'];
+
+    // If title has dashboard keywords, probably not a login page
+    const hasDashboardMarkers = dashboardKeywords.some(h => title.includes(h));
+
+    const titleHint = !hasDashboardMarkers && loginKeywords.some(h => title.includes(h));
+
+    // NEW: Body Keyword Scanning (Check button/link text)
+    const bodyHint = await page.evaluate(({ keywords, dashboardKeywords }: { keywords: string[], dashboardKeywords: string[] }) => {
+        const text = document.body.innerText.toLowerCase();
+        
+        // If we see "Logout" or "Sign out" anywhere, it's NOT a login page, it's an authenticated page
+        if (dashboardKeywords.some(k => text.includes(k) && (k.includes('out') || k === 'dashboard'))) {
+            return { found: false, blockedBy: 'Auth markers found' };
+        }
+
+        const triggers = ['a', 'button', 'span', 'li'];
+        const elements = document.querySelectorAll(triggers.join(','));
+        for (const el of Array.from(elements)) {
+            const elText = el.textContent?.toLowerCase() || '';
+            const matchingKeyword = keywords.find(k => elText === k || (elText.length < 20 && elText.includes(k)));
+            if (matchingKeyword) {
+                // Heuristic: If we find "Sign in" or "Login" as a prominent button/link text
+                return { found: true, keyword: matchingKeyword, element: elText };
+            }
+        }
+        return { found: false };
+    }, { keywords: loginKeywords, dashboardKeywords });
+
+    if (!hasDashboardMarkers && (redirectedToLogin || isExplicitLogin || hasPasswordField || titleHint || bodyHint.found)) {
+        const reason = redirectedToLogin ? 'Page redirected to login'
+            : isExplicitLogin ? 'Explicit login URL entered'
+            : hasPasswordField ? 'Login form detected'
+            : titleHint ? 'Page title suggests login'
+            : `Login keyword '${bodyHint.keyword}' found in page content`;
+        return { isLogin: true, reason, loginUrl: finalUrl };
+    }
+    return { isLogin: false, reason: '', loginUrl: '' };
+}
+
+
+
+// ── Explore: Prompt-Driven Level 2 (SSE) ──
+app.post('/api/explore', async (req, res) => {
+    const { url: targetUrl, prompt, domain, headless = true, persona } = req.body;
+    
+    logger.info('Explore', 'Initiation Request', { targetUrl, domain, prompt, persona: persona?.name });
+
+    if (!targetUrl || !prompt || !domain) {
+        logger.error('Explore', 'Initiation Failed: Missing Params');
+        return res.status(400).json({ error: 'url, prompt, and domain are required' });
+    }
+
+    globalKilled = false; 
+
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+    });
+
+    const sendEvent = (step: string, data: any) => {
+        res.write(`data: ${JSON.stringify({ step, ...data })}\n\n`);
+    };
+
+    const heartbeat = setInterval(() => {
+        sendEvent('heartbeat', { time: new Date().toISOString() });
+    }, 10000);
+
+    try {
+        logger.info('Explore', 'Starting exploration agent...');
+        const outputDir = path.join(process.cwd(), 'output', domain);
+        fs.mkdirSync(outputDir, { recursive: true });
+
+        const { context } = await createPage(domain, backendSettings.headless);
+        let page = context.pages().length > 0 ? context.pages()[0] : await context.newPage();
+        
+        try {
+            logger.info('Explore', `Navigating to ${targetUrl}...`);
+            await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
+            
+            const initialLoginCheck = await isLoginPage(page, targetUrl);
+            if (initialLoginCheck.isLogin) {
+                logger.warn('Explore', `Hit login wall at ${page.url()}`);
+                sendEvent('auth_required', { reason: initialLoginCheck.reason, loginUrl: initialLoginCheck.loginUrl });
+                return;
+            }
+            
+            let currentStep = 0;
+            const maxSteps = req.body.maxSteps || backendSettings.exploreMaxSteps;
+            logger.info('Explore', `Starting loop for ${maxSteps} steps`, { goal: prompt });
+            sendEvent('log', { message: `Targeting: ${targetUrl}` });
+            sendEvent('log', { message: `Goal: ${prompt}` });
+            if (persona) sendEvent('log', { message: `Persona: ${persona.name} - ${persona.description}` });
+            
+            const capturedPages: any[] = [];
+            const capturedAnalyses: any[] = [];
+            let currentSetupActions: RecordingAction[] = [];
+            let actionHistory: string[] = [];
+
+            while (currentStep < maxSteps) {
+                if (globalKilled) {
+                    logger.warn('Explore', 'Stopping loop early due to kill request');
+                    sendEvent('log', { message: "Stop requested by user. Terminating." });
+                    break;
+                }
+
+                sendEvent('status', { detail: `Step ${currentStep + 1}: Starting analysis...`, progress: (currentStep / maxSteps) * 100 });
+
+                const scannedElements = await extractInteractiveElements(page);
+
+                const ssPath = path.join(outputDir, `analysis_${Date.now()}.png`);
+                await page.screenshot({ path: ssPath, fullPage: true });
+
+                const currentInfo = { url: page.url(), path: new URL(page.url()).pathname, screenshotPath: ssPath };
+                const currentAnalysis = await analyzePage(currentInfo as any);
+
+                const EXPLORE_PROMPT = `You are a web explorer agent.
+${persona ? `YOUR PERSONA: ${persona.name}
+DESCRIPTION: ${persona.description}
+ACTING STYLE: ${persona.style}` : ''}
+
+Goal: ${prompt}
+Current Page: ${page.url()}
+Summary: ${currentAnalysis.purpose}
+
+Goal: ${prompt}
+Current Page: ${page.url()}
+Summary: ${currentAnalysis.purpose}
+
+Available Interactive Elements to interact with:
+${scannedElements.map((el) => `${el.id}: [${el.type}] "${el.label}"`).join('\n')}
+
+What is the SINGLE best next action to reach the goal while staying in character? 
+If you see the desired popup or content, respond with "done".
+Respond in valid JSON only:
+{
+  "action": "click" | "type" | "scroll" | "wait" | "done",
+  "elementId": number (required for click/type, ignore for scroll/wait),
+  "text": "text to type (if action is type) or 'up'/'down' (if action is scroll)",
+  "reason": "why this action (explain how it fits your persona)"
+}
+
+Previous actions in this session:
+${actionHistory.length > 0 ? actionHistory.join(' -> ') : 'None'}
+
+Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP.`;
+
+                logger.info('Explore', 'Sending clean screenshot to Gemini...');
+                sendEvent('status', { detail: `Step ${currentStep + 1}: Gemini is thinking...`, progress: ((currentStep + 0.5) / maxSteps) * 100 });
+                
+                let responseText = '';
+                try {
+                    responseText = await analyzeImage(ssPath, EXPLORE_PROMPT);
+                } catch (err: any) {
+                    logger.error('Explore', 'Gemini API Error', { error: err.message });
+                    sendEvent('log', { message: `❌ Gemini API Error: ${err.message}` });
+                    break;
+                }
+                
+                logger.info('Explore', `Gemini Response size: ${responseText.length}`);
+                sendEvent('log', { message: `Gemini Reasoning: ${responseText.slice(0, 500)}...` });
+                
+                let decision;
+                try {
+                    const cleanJson = responseText.replace(/```json\n?/, '').replace(/\n?```/, '').trim();
+                    decision = JSON.parse(cleanJson);
+                } catch (e) {
+                    logger.error('Explore', 'Failed to parse decision', { response: responseText, error: e });
+                    sendEvent('log', { message: `❌ Failed to parse Gemini response.` });
+                    break; 
+                }
+
+                if (decision.action === 'done') {
+                    logger.info('Explore', 'Goal accomplished', { reason: decision.reason });
+                    sendEvent('status', { detail: 'Goal accomplished!', progress: 100 });
+                    sendEvent('log', { message: `✅ Goal Accomplished: ${decision.reason}` });
+                    break;
+                }
+
+                if (decision.action === 'scroll') {
+                    const direction = decision.text === 'up' ? 'up' : 'down';
+                    logger.info('Explore', `Scrolling ${direction}`);
+                    await page.evaluate((dir) => {
+                        window.scrollBy(0, dir === 'up' ? -window.innerHeight * 0.7 : window.innerHeight * 0.7);
+                    }, direction);
+                    actionHistory.push(`Scroll ${direction}`);
+                    sendEvent('status', { detail: `Scrolling ${direction}: ${decision.reason}`, progress: ((currentStep + 0.8) / maxSteps) * 100 });
+                    await page.waitForTimeout(2000);
+                } else if (decision.action === 'wait') {
+                    logger.info('Explore', 'Waiting...');
+                    await page.waitForTimeout(5000);
+                    actionHistory.push('Wait');
+                    sendEvent('status', { detail: `Waiting: ${decision.reason}`, progress: ((currentStep + 0.8) / maxSteps) * 100 });
+                } else {
+                    const el = scannedElements.find(e => e.id === decision.elementId);
+                    if (!el) {
+                        logger.warn('Explore', `Could not find element #${decision.elementId}`);
+                        sendEvent('status', { detail: `Could not find element #${decision.elementId}, skipping.`, progress: ((currentStep + 1) / maxSteps) * 100 });
+                        currentStep++;
+                        continue;
+                    }
+
+                    actionHistory.push(`${decision.action} on ${el.label} (#${decision.elementId})`);
+                    if (actionHistory.length > 5) actionHistory.shift();
+                    
+                    sendEvent('status', { detail: `Step ${currentStep + 1}: ${decision.reason}`, progress: ((currentStep + 0.8) / maxSteps) * 100 });
+                    logger.info('Explore', 'Executing decision', { action: decision.action, elementId: decision.elementId });
+
+                    if (decision.action === 'click') {
+                        currentSetupActions.push({ type: 'click', selector: el.selector, description: `Click ${el.label}` });
+                        const pagePromise = context.waitForEvent('page').catch(() => null);
+                        try {
+                            await page.click(el.selector as string, { timeout: 3000 });
+                        } catch (e) {
+                            await page.evaluate((sel: string) => {
+                                const elem = document.querySelector(sel) as HTMLElement;
+                                if (elem) elem.click();
+                            }, el.selector as string).catch(() => {});
+                        }
+                        const newPage = await Promise.race([pagePromise, page.waitForTimeout(3000).then(() => null)]);
+                        if (newPage) page = newPage;
+                    } else if (decision.action === 'type') {
+                        currentSetupActions.push({ type: 'type', selector: el.selector, value: decision.text, description: `Type into ${el.label}` });
+                        try {
+                            await page.fill(el.selector as string, decision.text);
+                            await page.keyboard.press('Enter');
+                        } catch (e) {}
+                    }
+                }
+
+                await page.waitForTimeout(4000); 
+                await page.waitForLoadState('networkidle').catch(() => {});
+
+                const resultSS = path.join(outputDir, `result_${Date.now()}.png`);
+                await page.screenshot({ path: resultSS, fullPage: true });
+
+                const resultScanned = await extractInteractiveElements(page);
+                const resultAnalysis = await analyzePage({ 
+                    url: page.url(), 
+                    path: new URL(page.url()).pathname, 
+                    screenshotPath: resultSS 
+                } as any);
+                
+                resultAnalysis.interactiveElements = resultScanned.map(el => ({
+                    type: el.type,
+                    label: el.label,
+                    description: '', 
+                    selector: el.selector
+                }));
+
+                resultAnalysis.setupActions = [...currentSetupActions];
+                
+                // Store exploration metadata
+                resultAnalysis.intent = prompt;
+                resultAnalysis.explorationContext = decision.reason;
+                
+                capturedAnalyses.push(resultAnalysis);
+
+                // Generate a more descriptive title
+                let dynamicTitle = resultAnalysis.page.path;
+                if (decision.action === 'click' && decision.elementId) {
+                    const el = scannedElements.find(e => e.id === decision.elementId);
+                    dynamicTitle = `Exploring ${el?.label || 'Feature'}`;
+                } else if (decision.action === 'type') {
+                    dynamicTitle = `Entering ${decision.text}`;
+                } else if (decision.action === 'scroll') {
+                    dynamicTitle = `Scrolling ${decision.text}`;
+                }
+
+                const result = {
+                    id: resultSS,
+                    url: page.url(),
+                    title: dynamicTitle,
+                    path: resultAnalysis.page.path,
+                    screenshot: `/output/${domain}/${path.basename(resultSS)}`,
+                    screenshotPath: resultSS,
+                    purpose: resultAnalysis.purpose,
+                    intent: prompt,
+                    explorationContext: decision.reason,
+                    tag: resultAnalysis.tag,
+                    elements: resultAnalysis.interactiveElements.length,
+                    actions: resultAnalysis.suggestedActions.length,
+                    interactiveElements: resultAnalysis.interactiveElements,
+                    suggestedActions: resultAnalysis.suggestedActions,
+                    isExploreResult: true,
+                    parentUrl: targetUrl
+                };
+                capturedPages.push(result);
+                sendEvent('analyzed', { page: result });
+
+                const manifestPath = path.join(outputDir, 'manifest.json');
+                let manifest = { domain, pages: [], analyses: [] };
+                if (fs.existsSync(manifestPath)) {
+                    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+                }
+                manifest.analyses.push(resultAnalysis as never);
+                manifest.pages.push(result as never);
+                fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+                
+                logger.info('Explore', `Step ${currentStep + 1} complete`, { url: page.url() });
+                sendEvent('log', { message: `Step ${currentStep + 1} finished successfully.` });
+                currentStep++;
+            }
+
+            logger.info('Explore', 'Loop finished', { steps: currentStep, newPages: capturedPages.length });
+            sendEvent('done', { 
+                domain, 
+                steps: currentStep, 
+                newPages: capturedPages.length,
+                reason: currentStep >= maxSteps ? 'Max steps reached' : 'Goal accomplished'
+            });
+
+        } finally {
+            await context.close();
+        }
+    } catch (error: any) {
+        logger.error('Explore', 'Fatal error during exploration', { error: error.message });
+        sendEvent('error', { message: error.message });
+    } finally {
+        clearInterval(heartbeat);
+        res.end();
     }
 });
 
@@ -331,19 +750,34 @@ app.post('/api/generate-script', async (req, res) => {
         }
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-        let selectedAnalyses = manifest.analyses;
+        // Derive Global Context from Landing Page or first analysis
+        const landingPage = manifest.analyses.find((a: any) => a?.page?.path === '/' || a?.page?.path === '') || manifest.analyses[0];
+        const globalContext = landingPage ? `Product Context: ${landingPage.purpose}` : "A modern SaaS platform.";
+
+        let selectedAnalyses = [];
         if (pages && pages.length > 0) {
-            selectedAnalyses = manifest.analyses.filter((a: any) =>
-                pages.includes(a.page.url) || pages.includes(a.page.path)
-            );
+            logger.info('Script', `Searching for ${pages.length} pages in ${manifest.analyses.length} analyses`);
+            selectedAnalyses = pages.map((pageId: string) => {
+                const found = manifest.analyses.find((a: any) => 
+                    a?.page?.screenshotPath === pageId || 
+                    a?.page?.id === pageId ||
+                    a?.page?.url === pageId || 
+                    a?.page?.path === pageId
+                );
+                if (!found) logger.warn('Script', `Could not find analysis for pageId: ${pageId}`);
+                return found;
+            }).filter(Boolean);
+        } else {
+            selectedAnalyses = manifest.analyses;
         }
 
-        const script = await generateScript(selectedAnalyses, prompt, outputDir);
+        logger.info('Script', `Generating script for ${selectedAnalyses.length} analyses`);
+        const script = await generateScript(selectedAnalyses, prompt, outputDir, globalContext);
         console.log(`[API] ✅ Script generated: "${script.title}" (${script.segments.length} segments)`);
 
         res.json({ script });
     } catch (error: any) {
-        console.error('❌ Script error:', error);
+        logger.error('Script', 'Script Generation Error', { error: error.message });
         res.status(500).json({ error: error.message });
     }
 });
@@ -375,12 +809,24 @@ app.post('/api/generate-stream', async (req, res) => {
         }
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-        let selectedAnalyses = manifest.analyses;
+        // Filter and MAP analyses to exact requested order
+        let selectedAnalyses = [];
         if (pages && pages.length > 0) {
-            selectedAnalyses = manifest.analyses.filter((a: any) =>
-                pages.includes(a.page.url) || pages.includes(a.page.path)
-            );
+            selectedAnalyses = pages.map((pageId: string) => 
+                manifest.analyses.find((a: any) => 
+                    a?.page?.screenshotPath === pageId || 
+                    a?.page?.id === pageId ||
+                    a?.page?.url === pageId || 
+                    a?.page?.path === pageId
+                )
+            ).filter(Boolean);
+        } else {
+            selectedAnalyses = manifest.analyses;
         }
+
+        // Derive Global Context from Landing Page or first analysis
+        const landingPage = manifest.analyses.find((a: any) => a?.page?.path === '/' || a?.page?.path === '') || manifest.analyses[0];
+        const globalContext = landingPage ? `Product Context: ${landingPage.purpose}` : "A modern SaaS platform.";
 
         // Step 1: Get script (use confirmed script from request, or generate new one)
         let script;
@@ -389,7 +835,7 @@ app.post('/api/generate-stream', async (req, res) => {
             sendProgress('script', `📝 Using your confirmed script (${script.segments.length} scenes)`, 10);
         } else {
             sendProgress('script', '📝 Writing voiceover script...', 10);
-            script = await generateScript(selectedAnalyses, prompt, outputDir);
+            script = await generateScript(selectedAnalyses, prompt, outputDir, globalContext);
         }
         sendProgress('script', `✅ Script: "${script.title}" (${script.segments.length} segments)`, 20);
 
@@ -406,12 +852,21 @@ app.post('/api/generate-stream', async (req, res) => {
 
         for (let i = 0; i < script.segments.length; i++) {
             const seg = script.segments[i];
-            const analysis = selectedAnalyses[i];
+            // Use pageId for robust matching, fallback to index
+            const analysis = manifest.analyses.find((a: any) => a?.page?.screenshotPath === seg.pageId) || selectedAnalyses[i];
             const pageUrl = analysis?.page?.url;
             // Use EXACT audio duration from ffprobe (not estimate)
             const exactMs = (narrations[i]?.exactDuration || seg.duration || 12) * 1000;
 
-            // Navigate to page (except first)
+            // Find the "best" element to focus on for this scene
+            const focusElement = analysis?.interactiveElements?.find((el: any) => 
+                seg.narration.toLowerCase().includes(el.label.toLowerCase()) ||
+                seg.narration.toLowerCase().includes(el.type.toLowerCase())
+            ) || analysis?.interactiveElements[0];
+
+            // ── Building the Record Plan for this Segment ──
+            
+            // 1. Navigate to page (except first)
             if (i > 0 && pageUrl) {
                 recordActions.push({
                     type: 'navigate',
@@ -420,7 +875,15 @@ app.post('/api/generate-stream', async (req, res) => {
                 });
             }
 
-            // Show subtitle with narration text
+            // 2. Setup Actions (Popups, sidebars, etc.)
+            if (analysis?.setupActions && analysis.setupActions.length > 0) {
+                for (const act of analysis.setupActions) {
+                    recordActions.push(act);
+                    recordActions.push({ type: 'wait', duration: 800, description: 'Wait after setup step' });
+                }
+            }
+
+            // 3. Show Subtitle (Sync with narration start)
             const subtitleText = seg.narration.length > 120
                 ? seg.narration.slice(0, 117) + '...'
                 : seg.narration;
@@ -431,27 +894,38 @@ app.post('/api/generate-stream', async (req, res) => {
                 syncMarker: `audio_${i}`,
             });
 
-            // Fill segment with wait + scroll timed to EXACT audio
-            const waitTime = Math.floor(exactMs * 0.35);
-            const scrollTime = Math.floor(exactMs * 0.35);
-            const pauseTime = exactMs - scrollTime - waitTime;
+            // 4. Storyteller Sync Engine: Automatic Fluid Motion
+            const focusElementSelector = seg.focusElementSelector || 'body';
+            
+            // Distribute exactMs into 3 fluid segments to fill the audio time perfectly
+            const waitIntro = Math.floor(exactMs * 0.20);   // 20% wait to let user read subtitle
+            const moveTime = Math.floor(exactMs * 0.50);    // 50% smooth mouse movement to target
+            const actionTime = exactMs - waitIntro - moveTime; // 30% interaction (click/jiggle)
 
+            // Step A: Initial Wait / Read
             recordActions.push({
                 type: 'wait',
-                duration: waitTime,
-                description: `Viewing: ${seg.pageTitle}`,
+                duration: waitIntro,
+                description: `Read: ${seg.pageTitle}`,
+                selector: 'body'
             });
 
+            // Step B: Smooth Navigation to Focus Element
             recordActions.push({
-                type: 'scroll',
-                duration: scrollTime,
-                description: `Scrolling through ${seg.pageTitle}`,
+                type: 'mouse-move',
+                selector: focusElementSelector,
+                duration: moveTime,
+                description: `Moving to ${focusElementSelector}`
             });
 
+            // Step C: Interaction / Highlight
+            const isBody = focusElementSelector === 'body';
             recordActions.push({
-                type: 'wait',
-                duration: Math.max(pauseTime, 500),
-                description: `Pause on ${seg.pageTitle}`,
+                type: isBody ? 'wait' : 'click',
+                selector: focusElementSelector,
+                duration: actionTime,
+                motion: 'circle',
+                description: isBody ? `Viewing ${seg.pageTitle}` : `Interacting with ${focusElementSelector}`
             });
         }
 
@@ -468,6 +942,29 @@ app.post('/api/generate-stream', async (req, res) => {
         const result = await compileVideo(recording.videoPath, narrations, outputDir, 'final-explainer', recording.markers);
         sendProgress('complete', '🎉 Video ready!', 100);
 
+        // ── Step 6: V2 Metadata Export (Timestamps) ──
+        const metadataExport = narrations.map((n, i) => {
+            const startTime = narrations.slice(0, i).reduce((sum, prev) => sum + prev.exactDuration, 0);
+            return {
+                sceneIndex: i,
+                pageTitle: n.segment.pageTitle,
+                startTime: parseFloat(startTime.toFixed(3)),
+                endTime: parseFloat((startTime + n.exactDuration).toFixed(3)),
+                duration: parseFloat(n.exactDuration.toFixed(3)),
+                focusElement: n.segment.focusElementSelector || 'none'
+            };
+        });
+
+        // Save metadata to manifest/session for V2 reuse
+        const sessionPath = path.join(outputDir, '.session.json');
+        let sessionData: any = {};
+        if (fs.existsSync(sessionPath)) {
+            sessionData = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+        }
+        sessionData.lastExport = metadataExport;
+        sessionData.videoType = 'v1_broll';
+        fs.writeFileSync(sessionPath, JSON.stringify(sessionData, null, 2));
+
         // Send final result
         res.write(`data: ${JSON.stringify({
             step: 'done',
@@ -476,6 +973,7 @@ app.post('/api/generate-stream', async (req, res) => {
             duration: result.duration,
             fileSize: result.fileSize,
             fileSizeMB: (result.fileSize / 1024 / 1024).toFixed(2),
+            v2Metadata: metadataExport
         })}\n\n`);
 
     } catch (error: any) {
@@ -503,11 +1001,13 @@ app.post('/api/generate', async (req, res) => {
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
         // Filter to selected pages if specified
-        let selectedAnalyses = manifest.analyses;
+        let selectedAnalyses = [];
         if (pages && pages.length > 0) {
-            selectedAnalyses = manifest.analyses.filter((a: any) =>
-                pages.includes(a.page.url) || pages.includes(a.page.path)
-            );
+            selectedAnalyses = pages.map((pageId: string) => 
+                manifest.analyses.find((a: any) => a.page.screenshotPath === pageId)
+            ).filter(Boolean);
+        } else {
+            selectedAnalyses = manifest.analyses;
         }
 
         // Step 1: Generate script
@@ -532,6 +1032,15 @@ app.post('/api/generate', async (req, res) => {
                 }
 
                 const subtitleText = seg.narration.length > 120 ? seg.narration.slice(0, 117) + '...' : seg.narration;
+                
+                // Restore any steps (clicks/types) needed to reach this particular popup state
+                if (analysis.setupActions && analysis.setupActions.length > 0) {
+                    for (const act of analysis.setupActions) {
+                        recordActions.push(act);
+                        recordActions.push({ type: 'wait', duration: 1000, description: 'Wait after setup' });
+                    }
+                }
+
                 recordActions.push({ type: 'subtitle', value: subtitleText, description: `Subtitle: ${seg.pageTitle}`, syncMarker: `audio_${i}` });
 
                 const scrollTime = Math.floor(segDurationMs * 0.35);
@@ -602,23 +1111,36 @@ app.get('/api/domains', (_req, res) => {
     res.json({ domains });
 });
 
-// Safe port killing (optional diagnostic)
-import { execSync } from 'child_process';
-const killPort = (port: number) => {
-    try {
-        const pid = execSync(`lsof -ti :${port}`).toString().trim();
-        if (pid) {
-            console.log(`⚠️  Port ${port} in use by PID ${pid} — killing it...`);
-            execSync(`kill -9 ${pid}`);
+const startServer = (port: number) => {
+    const server = app.listen(port, () => {
+        logger.info('System', `GENROLL API running at http://localhost:${port}`);
+        logger.info('System', `Health: http://localhost:${port}/api/health`);
+    }).on('error', (err: any) => {
+        if (err.code === 'EADDRINUSE') {
+            logger.warn('System', `Port ${port} is busy. Attempting to clear it...`);
+            try {
+                execSync(`lsof -ti :${port} | xargs kill -9`);
+                setTimeout(() => startServer(port), 1000);
+            } catch (e) {
+                logger.error('System', `Failed to clear port ${port}. Please kill it manually.`);
+                process.exit(1);
+            }
+        } else {
+            logger.error('System', 'Server failed to start', err);
         }
-    } catch { /* port is free */ }
+    });
 };
 
-console.log('🏁 Starting GENROLL Backend...');
-killPort(PORT);
+logger.info('System', 'Starting GENROLL Backend...');
+startServer(PORT);
 
-app.listen(PORT, () => {
-    console.log(`\n🚀 GENROLL API running at http://localhost:${PORT}`);
-    console.log(`   Health: http://localhost:${PORT}/api/health`);
-    console.log(`   Output: http://localhost:${PORT}/output/\n`);
+// ── Global Error Handler ──
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    logger.error('CRITICAL', 'Unhandled Exception', {
+        error: err.message,
+        stack: err.stack,
+        path: req.path,
+        method: req.method
+    });
+    res.status(500).json({ error: 'Internal Server Error', detail: err.message });
 });

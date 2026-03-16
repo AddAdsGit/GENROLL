@@ -133,27 +133,18 @@ async function narrateSegment(
 }
 
 /**
- * Generate audio for all script segments.
+ * Generate audio for all script segments in parallel.
  */
 export async function narrateScript(
     script: VideoScript,
     outputDir: string
 ): Promise<NarrationResult[]> {
-    console.log(`[Narrator] Generating audio for ${script.segments.length} segments...`);
+    console.log(`[Narrator] Generating audio for ${script.segments.length} segments in parallel...`);
 
-    const results: NarrationResult[] = [];
+    // Fire all TTS calls concurrently
+    const promises = script.segments.map((seg, i) => narrateSegment(seg, outputDir, i));
+    const results = await Promise.all(promises);
 
-    for (let i = 0; i < script.segments.length; i++) {
-        const result = await narrateSegment(script.segments[i], outputDir, i);
-        results.push(result);
-
-        // Rate limiting delay if needed, but since billing is on, we might be able to go faster.
-        // Let's keep a small delay just in case of preemptive throttling.
-        if (i < script.segments.length - 1) {
-            console.log('   ⏳ Waiting 1s before next TTS call...');
-            await new Promise(resolve => setTimeout(resolve, 1000));
-        }
-    }
-
+    console.log(`[Narrator] ✅ All ${results.length} segments narrated.`);
     return results;
 }

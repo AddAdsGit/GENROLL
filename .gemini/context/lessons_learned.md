@@ -35,12 +35,30 @@ This file tracks architectural decisions, recurring bugs, and "gotchas" to impro
 - **Fix**: Added `domain` param to `recordInteractions()`, imported `applySession()`, and apply session cookies to the recorder's browser context.
 - **Files**: `recorder.ts`, `server.ts`
 
-### Headless toggle doesn't take effect mid-scrape
-- **Root Cause**: The toggle changes a React state variable, but the browser instance is already launched. Toggling only affects NEW browser instances.
-- **Fix**: This is by design — you can't change a running browser from headed to headless. Added tooltip: "takes effect on NEXT discover/record".
-- **Learning**: UX should communicate constraints, not hide them.
+### Global CSS inheritance breaks "Light Mode" parity
+- **Root Cause**: `index.css` had `color-scheme: dark` and `#030305` background hardcoded. This caused browser-level overrides (grey input backgrounds, forced white text) even when `App.css` tried to set light styles.
+- **Fix**: Updated `index.css` to `color-scheme: light` and default slate colors to match the premium "white paper" aesthetic.
+- **Files**: `index.css`
 
-## 🛣 Chosen Paths vs. Alternatives
+### Sitemap scraper finds "Forgot Password" but not "Dashboard"
+- **Root Cause**: Fast sitemap extractor (`/api/sitemap`) didn't check for auth walls. It would scrape the login page's links instead of asking for credentials.
+- **Fix**: Added Step 0 (Login Check) to `/api/sitemap` to match `/api/discover-stream`. Frontend now handles `401 auth_required` consistently across both manual and automated crawls.
+- **Files**: `server.ts`, `App.tsx`
+
+### Level 2 (Popup) Thumbnails Stay as Dashboard
+- **Root Cause**: UI matched script segments to pages by `pageTitle` or `path`. Since popups often share the same title/path as the parent dashboard, the UI would "find" and display the Level 1 dashboard instead of the specific Level 2 popup screenshot.
+- **Fix**: Introduced `pageId` (mapped to `screenshotPath`) in the `ScriptSegment` model. Backend now populates `pageId` during script generation, and frontend uses it for strict 1:1 matching.
+- **Files**: `schemas.ts`, `scriptwriter.ts`, `server.ts`, `App.tsx`
+
+### UI Console Lag / Bloat
+- **Root Cause**: Storing thousands of logs in React state caused the sidebar to lag durante long discovery sessions.
+- **Fix**: Implemented a `slice(-50)` history cap in `addLog` to keep only the most recent activity. Added a manual "CLEAR" button for user control.
+- **File**: `App.tsx`
+
+### Level 2 Context Blank Narrations
+- **Root Cause**: The scriptwriter didn't know *why* the agent navigated to a Level 2 page, resulting in generic narrations like "Next, we go here."
+- **Fix**: Captured `intent` and `explorationContext` during the exploration loop in `server.ts` and passed them to the `scriptwriter.ts` LLM prompt.
+- **Files**: `server.ts`, `scriptwriter.ts`
 
 ### Login Strategy: Smart Auto-Detect (chosen) vs. Manual Button
 - **Decision**: Auto-detect login by checking redirect, password field, and title hints.
@@ -73,3 +91,4 @@ This file tracks architectural decisions, recurring bugs, and "gotchas" to impro
 - **Ports**: 3001 (API), 5173 (frontend) — locked, never change.
 - **Mandatory**: Must deploy to Google Cloud. Must use Gemini API.
 - **Submission**: Need demo video (4 min max), architecture diagram, code on GitHub.
+- **Grounded Vision (SoM)**: Asking an AI to guess web selectors from a raw screenshot is unreliable (hallucinations). Injecting visual "Set-of-Mark" (SoM) labels (#1, #2...) into the live DOM before screenshotting creates a 100% accurate mapping for agent actions.
