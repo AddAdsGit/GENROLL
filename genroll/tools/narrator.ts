@@ -55,63 +55,13 @@ async function narrateSegment(
     const audioPath = path.join(audioDir, filename);
 
     try {
-        console.log(`[Narrator] Generating audio for "${segment.pageTitle}" (${segment.duration}s)...`);
+        console.log(`[Narrator] Generating professional audio for "${segment.pageTitle}" (${segment.duration}s)...`);
 
-        // Use Gemini 2.5 Flash TTS
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-preview-tts' });
+        // Use Google Cloud Text-to-Speech via utility
+        const { synthesizeSpeech } = await import('../utils/gcp_utils.js');
+        await synthesizeSpeech(segment.narration, audioPath);
 
-        const result = await model.generateContent({
-            contents: [
-                {
-                    role: 'user',
-                    parts: [
-                        {
-                            text: `TTS the following narration in a professional, friendly tone for a SaaS explainer video. Speak clearly and at a moderate pace:\n\n"${segment.narration}"`,
-                        },
-                    ],
-                },
-            ],
-            generationConfig: {
-                responseModalities: ['AUDIO'],
-                // Using defaults for voice to ensure audible output
-            } as any,
-        });
-
-        const response = result.response;
-
-        if (response.candidates && response.candidates[0]) {
-            const parts = response.candidates[0].content.parts;
-            for (const part of parts) {
-                if ((part as any).inlineData) {
-                    const inlineData = (part as any).inlineData;
-                    const audioData = inlineData.data;
-                    const mimeType = inlineData.mimeType;
-
-                    console.log(`   [Narrator] Received audio (${mimeType})`);
-
-                    const pcmBuffer = Buffer.from(audioData, 'base64');
-                    const tempRawPath = audioPath + '.raw';
-                    fs.writeFileSync(tempRawPath, pcmBuffer);
-
-                    // Convert raw PCM to MP3 using ffmpeg
-                    // Parameters: 16-bit little-endian, 24kHz, 1 channel
-                    const { execSync } = await import('child_process');
-                    try {
-                        execSync(
-                            `ffmpeg -f s16le -ar 24000 -ac 1 -i "${tempRawPath}" -acodec libmp3lame -y "${audioPath}"`,
-                            { stdio: 'pipe' }
-                        );
-                        console.log(`   ✅ Audio converted and saved: ${audioPath}`);
-                    } finally {
-                        if (fs.existsSync(tempRawPath)) fs.unlinkSync(tempRawPath);
-                    }
-
-                    return { audioPath, segment, exactDuration: probeAudioDuration(audioPath, segment.duration) };
-                }
-            }
-        }
-
-        throw new Error('No audio data found in response');
+        return { audioPath, segment, exactDuration: probeAudioDuration(audioPath, segment.duration) };
     } catch (error: any) {
         console.warn(`   ⚠️ TTS failed for "${segment.pageTitle}": ${error.message}`);
 

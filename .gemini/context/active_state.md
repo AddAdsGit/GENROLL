@@ -52,11 +52,16 @@ Script → User Edits → Narrate (exact) → Record (timed to audio) → Compil
 ## Immediate Blockers
 - TTS may be silent without billing-enabled API key
 
-## Next Steps
-- [x] Final environment stabilization and UI polish
-- [ ] Record final 4-min demo video for Devpost
-- [ ] Complete Devpost submission form (due soon!)
 - [ ] Architecture diagram finalized in submission
+- [x] GCP Integration & Deployment Setup
+    - [x] Switched to professional Cloud TTS for reliability.
+    - [x] Created production Dockerfile for Cloud Run.
+    - [x] Added automated GCP setup guide for submission.
+
+## Next Steps
+- [ ] Record final 4-min demo video for Devpost
+- [ ] Complete Devpost submission form
+- [ ] Deploy live to Cloud Run (once gcp-key.json is provided)
 
 ## Quick Start
 Use `/start` workflow to launch both servers.

@@ -4,7 +4,7 @@
   "description": "AI-powered SaaS Explainer Video Generator",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run server\" \"cd client && npm run dev\"",
+    "dev": "npx -y concurrently --kill-others \"npm run server\" \"cd client && npm run dev\"",
     "start": "npx tsx genroll/main.ts",
     "server": "npx tsx watch genroll/server.ts",
     "server:start": "npx tsx genroll/server.ts",

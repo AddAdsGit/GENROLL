@@ -19,3 +19,6 @@ output/
 # Temp files
 tmp/
 temp/
+
+# GCP Keys
+gcp-key.json
