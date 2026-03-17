@@ -8,9 +8,18 @@ IMAGE_NAME="gcr.io/$PROJECT_ID/$SERVICE_NAME"
 
 echo "🚀 Starting GENROLL Deployment to Google Cloud Run..."
 
-# 1. Enable APIs (just in case)
+# 1. Enable APIs
 echo "🔧 Ensuring APIs are enabled..."
-gcloud services enable run.googleapis.com containerregistry.googleapis.com --project $PROJECT_ID
+gcloud services enable run.googleapis.com \
+                       containerregistry.googleapis.com \
+                       cloudbuild.googleapis.com \
+                       iam.googleapis.com \
+                       texttospeech.googleapis.com \
+                       storage.googleapis.com \
+                       --project $PROJECT_ID
+
+echo "Waiting for APIs to propagate..."
+sleep 20
 
 # 2. Build and Submit to Google Container Registry
 # This builds the container in the cloud so we don't need local Docker
