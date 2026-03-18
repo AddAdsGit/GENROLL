@@ -5,11 +5,20 @@ export async function crawlApp(url: string, domain?: string): Promise<PageInfo[]
     const { context, page } = await createPage(domain);
 
     try {
-        // Navigate to the URL
-        await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+        // Try networkidle first (original behavior), fallback if it fails
+        try {
+            await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
+        } catch (e: any) {
+            console.log(`[Crawler] networkidle failed or timed out, falling back to domcontentloaded: ${e.message}`);
+            await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await new Promise(r => setTimeout(r, 3000));
+        }
+        
+        // Final stabilization wait for any late-rendered links
+        await new Promise(r => setTimeout(r, 1000));
 
-        const baseUrl = new URL(url);
-        const domain = baseUrl.hostname;
+        const domainName = new URL(url).hostname;
+        const baseDomain = domainName.split('.').slice(-2).join('.'); // e.g. "slidin.in"
 
         // Extract all links on the page
         const links = await page.evaluate(() => {
@@ -20,11 +29,11 @@ export async function crawlApp(url: string, domain?: string): Promise<PageInfo[]
             }));
         });
 
-        // Filter to same-domain links only
+        // Filter to same-domain links only (allow subdomains)
         const sameDomainLinks = links.filter(link => {
             try {
                 const linkUrl = new URL(link.href);
-                return linkUrl.hostname === domain;
+                return linkUrl.hostname.endsWith(baseDomain);
             } catch {
                 return false;
             }
@@ -37,7 +46,9 @@ export async function crawlApp(url: string, domain?: string): Promise<PageInfo[]
         function normalizeUrl(rawUrl: string): string {
             try {
                 const parsed = new URL(rawUrl);
-                parsed.hash = '';
+                // Keep the hash for SPA-style routing!
+                // parsed.hash = ''; 
+                
                 // Remove trailing slash (except for root "/")
                 let pathname = parsed.pathname;
                 if (pathname.length > 1 && pathname.endsWith('/')) {

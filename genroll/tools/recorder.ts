@@ -18,6 +18,7 @@ export interface RecordingResult {
     duration: number;     // approximate seconds
     actions: RecordingAction[];
     markers: Record<string, number>; // exact timestamps (ms) for sync markers
+    actionMarkers: Array<{ actionIndex: number; start: number; end: number }>; // exact timestamps for each action
 }
 
 // ── Overlay CSS + HTML injected into every page ──
@@ -136,33 +137,42 @@ async function setCursorPos(page: Page, x: number, y: number): Promise<void> {
 /**
  * Move the virtual cursor from current position to (targetX, targetY) smoothly.
  * The movement will take exactly 'duration' ms.
+ * Optimised: Uses requestAnimationFrame in-browser for extreme smoothness.
  */
 async function moveCursorTo(page: Page, targetX: number, targetY: number, duration: number = 400): Promise<void> {
-    const { x: startX, y: startY } = await page.evaluate(() => {
+    await page.evaluate(`async ({ tx, ty, d }) => {
         const cursor = document.getElementById('genroll-cursor');
-        if (!cursor) return { x: 640, y: 360 };
-        return { 
-            x: parseInt(cursor.style.left || '640'), 
-            y: parseInt(cursor.style.top || '360') 
-        };
-    });
+        if (!cursor) return;
 
-    const steps = Math.max(Math.floor(duration / 20), 5); // 20ms per step
-    const stepTime = duration / steps;
+        const startX = parseInt(cursor.style.left || '640');
+        const startY = parseInt(cursor.style.top || '360');
+        const startTime = performance.now();
 
-    for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        // Ease-in-out cubic
-        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        
-        const x = startX + (targetX - startX) * ease;
-        const y = startY + (targetY - startY) * ease;
+        return new Promise((resolve) => {
+            function step(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(elapsed / d, 1);
+                
+                // Ease-in-out cubic
+                const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                
+                const x = startX + (tx - startX) * ease;
+                const y = startY + (ty - startY) * ease;
 
-        await setCursorPos(page, Math.round(x), Math.round(y));
-        await page.waitForTimeout(stepTime); 
-    }
+                cursor.style.left = x + 'px';
+                cursor.style.top = y + 'px';
 
-    await setCursorPos(page, targetX, targetY);
+                if (t < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    resolve();
+                }
+            }
+            requestAnimationFrame(step);
+        });
+    }`, { tx: targetX, ty: targetY, d: duration });
+
+    // Sync Playwright's mouse position at the end
     await page.mouse.move(targetX, targetY);
 }
 
@@ -170,30 +180,60 @@ async function moveCursorTo(page: Page, targetX: number, targetY: number, durati
  * Agentic Motion: Jiggle the mouse left and right underneath an element.
  */
 async function jiggleMouse(page: Page, x: number, y: number, duration: number): Promise<void> {
-    const startTime = Date.now();
-    const amplitude = 30;
-    while (Date.now() - startTime < duration) {
-        const elapsed = Date.now() - startTime;
-        const offset = Math.sin(elapsed / 200) * amplitude;
-        await setCursorPos(page, Math.round(x + offset), Math.round(y + 30));
-        await page.waitForTimeout(30);
-    }
+    await page.evaluate(`async ({ startX, startY, d }) => {
+        const cursor = document.getElementById('genroll-cursor');
+        if (!cursor) return;
+        const startTime = performance.now();
+        const amplitude = 30;
+
+        return new Promise((resolve) => {
+            function step(now) {
+                const elapsed = now - startTime;
+                const offset = Math.sin(elapsed / 200) * amplitude;
+                
+                cursor.style.left = (startX + offset) + 'px';
+                cursor.style.top = (startY + 30) + 'px';
+
+                if (elapsed < d) {
+                    requestAnimationFrame(step);
+                } else {
+                    resolve();
+                }
+            }
+            requestAnimationFrame(step);
+        });
+    }`, { startX: x, startY: y, d: duration });
 }
 
 /**
  * Agentic Motion: Circle around an element anti-clockwise.
  */
 async function circleMouse(page: Page, x: number, y: number, duration: number): Promise<void> {
-    const startTime = Date.now();
-    const radius = 50;
-    while (Date.now() - startTime < duration) {
-        const elapsed = Date.now() - startTime;
-        const angle = -(elapsed / 500) * 2 * Math.PI; // Anti-clockwise
-        const ox = Math.cos(angle) * radius;
-        const oy = Math.sin(angle) * radius;
-        await setCursorPos(page, Math.round(x + ox), Math.round(y + oy));
-        await page.waitForTimeout(30);
-    }
+    await page.evaluate(`async ({ startX, startY, d }) => {
+        const cursor = document.getElementById('genroll-cursor');
+        if (!cursor) return;
+        const startTime = performance.now();
+        const radius = 50;
+
+        return new Promise((resolve) => {
+            function step(now) {
+                const elapsed = now - startTime;
+                const angle = -(elapsed / 500) * 2 * Math.PI; // Anti-clockwise
+                const ox = Math.cos(angle) * radius;
+                const oy = Math.sin(angle) * radius;
+                
+                cursor.style.left = (startX + ox) + 'px';
+                cursor.style.top = (startY + oy) + 'px';
+
+                if (elapsed < d) {
+                    requestAnimationFrame(step);
+                } else {
+                    resolve();
+                }
+            }
+            requestAnimationFrame(step);
+        });
+    }`, { startX: x, startY: y, d: duration });
 }
 
 /**
@@ -240,15 +280,22 @@ async function flashTransition(page: Page): Promise<void> {
 
 /**
  * Get the bounding box center of a CSS selector, with fallback.
+ * Improved: Longer timeout and pre-emptive scroll check.
  */
 async function getElementCenter(page: Page, selector: string): Promise<{ x: number; y: number } | null> {
     try {
-        const el = await page.waitForSelector(selector, { timeout: 3000 });
+        // Wait for element to be attached and visible
+        const el = await page.waitForSelector(selector, { state: 'visible', timeout: 5000 });
         if (!el) return null;
+        
+        // Ensure it's in view
+        await el.scrollIntoViewIfNeeded().catch(() => {});
+        
         const box = await el.boundingBox();
         if (!box) return null;
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    } catch {
+    } catch (e) {
+        console.warn(`[Recorder] ⚠️ getElementCenter failed for ${selector}:`, (e as Error).message);
         return null;
     }
 }
@@ -285,6 +332,7 @@ export async function recordInteractions(
     const page = await context.newPage();
     let totalDuration = 0;
     const markers: Record<string, number> = {};
+    const actionMarkers: Array<{ actionIndex: number; start: number; end: number }> = [];
     let videoStartTime = 0;
 
     try {
@@ -330,34 +378,58 @@ export async function recordInteractions(
         totalDuration += 2;
 
         // Execute each action
-        for (const action of actions) {
-            console.log(`[Recorder] Action: ${action.type} — ${action.description}`);
+
+
+        for (let i = 0; i < actions.length; i++) {
+            const action = actions[i];
+            const actionStart = Date.now() - videoStartTime;
+            console.log(`[Recorder] Action ${i}: ${action.type} — ${action.description} (Start: ${actionStart}ms)`);
 
             // Capture sync marker if present
             if (action.syncMarker) {
-                const elapsed = Date.now() - videoStartTime;
-                markers[action.syncMarker] = elapsed;
-                console.log(`   [Sync] Marker "${action.syncMarker}" captured at ${elapsed}ms`);
+                markers[action.syncMarker] = actionStart;
+                console.log(`   [Sync] Marker "${action.syncMarker}" captured at ${actionStart}ms`);
             }
 
             switch (action.type) {
                 case 'click': {
                     if (action.selector) {
-                        const center = await getElementCenter(page, action.selector);
+                        // Smart Recovery: Try to find the element, if not found, scroll a bit
+                        let center = await getElementCenter(page, action.selector);
+                        if (!center) {
+                            console.log(`[Recorder] 🔍 Selector not found, attempting recovery scroll: ${action.selector}`);
+                            await page.evaluate(() => window.scrollBy(0, 300));
+                            await page.waitForTimeout(1000);
+                            center = await getElementCenter(page, action.selector);
+                            if (!center) {
+                                await page.evaluate(() => window.scrollBy(0, -600));
+                                await page.waitForTimeout(1000);
+                                center = await getElementCenter(page, action.selector);
+                            }
+                        }
+
                         if (center) {
-                            // Move cursor to element (visible animation)
-                            await moveCursorTo(page, center.x, center.y);
+                            // ENSURE VISIBILITY: Scroll element to center of viewport
+                            await page.locator(action.selector).scrollIntoViewIfNeeded().catch(() => {});
+                            await page.waitForTimeout(500);
+                            
+                            // Re-get center after scroll
+                            const finalCenter = await getElementCenter(page, action.selector) || center;
+
+                            // Move cursor to element
+                            await moveCursorTo(page, finalCenter.x, finalCenter.y);
                             await page.waitForTimeout(400);
 
                             // Show ripple + click
-                            await showClickRipple(page, center.x, center.y);
+                            await showClickRipple(page, finalCenter.x, finalCenter.y);
                             await page.click(action.selector);
-                            await page.waitForTimeout(1200);
-                            totalDuration += 2;
+                            
+                            // Stabilization wait
+                            await page.waitForTimeout(1500); 
+                            totalDuration += 2.0;
                         } else {
-                            console.log(`[Recorder] ⚠️ Selector not found: ${action.selector}`);
+                            console.log(`[Recorder] ❌ Selector still not found after recovery: ${action.selector}`);
                             await page.waitForTimeout(1000);
-                            totalDuration += 1;
                         }
                     }
                     break;
@@ -365,7 +437,7 @@ export async function recordInteractions(
 
                 case 'scroll': {
                     const scrollDuration = action.duration || 2000;
-                    const startTime = Date.now();
+                    const scrollStart = Date.now();
                     
                     // Get total height
                     const { totalHeight, viewportHeight } = await page.evaluate(() => ({
@@ -379,8 +451,8 @@ export async function recordInteractions(
                     await moveCursorTo(page, 640, 400);
 
                     // Loop for smooth proportional scroll
-                    while (Date.now() - startTime < scrollDuration) {
-                        const elapsed = Date.now() - startTime;
+                    while (Date.now() - scrollStart < scrollDuration) {
+                        const elapsed = Date.now() - scrollStart;
                         const progress = elapsed / scrollDuration;
                         const currentScroll = Math.round(maxScroll * progress);
                         
@@ -394,7 +466,6 @@ export async function recordInteractions(
                         
                         await page.waitForTimeout(30);
                     }
-                    totalDuration += scrollDuration / 1000;
                     break;
                 }
 
@@ -415,7 +486,6 @@ export async function recordInteractions(
                     } else {
                         await page.waitForTimeout(waitDuration);
                     }
-                    totalDuration += waitDuration / 1000;
                     break;
                 }
 
@@ -424,30 +494,39 @@ export async function recordInteractions(
                         // Flash transition
                         await flashTransition(page);
                         await page.goto(action.value, { waitUntil: 'networkidle', timeout: 30000 });
-                        await page.waitForTimeout(500);
+                        await page.waitForTimeout(1000);
 
                         // Re-inject overlays (new page = fresh DOM)
                         await injectOverlays(page);
                         await moveCursorTo(page, 640, 360);
                         await page.waitForTimeout(1000);
-                        totalDuration += 3;
                     }
                     break;
                 }
 
                 case 'type': {
                     if (action.selector && action.value) {
-                        const center = await getElementCenter(page, action.selector);
-                        if (center) {
-                            await moveCursorTo(page, center.x, center.y);
-                            await page.waitForTimeout(300);
-                            await showClickRipple(page, center.x, center.y);
+                        let center = await getElementCenter(page, action.selector);
+                        if (!center) {
+                            await page.evaluate(() => window.scrollBy(0, 300));
+                            await page.waitForTimeout(1000);
+                            center = await getElementCenter(page, action.selector);
                         }
+
+                        if (center) {
+                            await page.locator(action.selector).scrollIntoViewIfNeeded().catch(() => {});
+                            await page.waitForTimeout(500);
+                            const finalCenter = await getElementCenter(page, action.selector) || center;
+
+                            await moveCursorTo(page, finalCenter.x, finalCenter.y);
+                            await page.waitForTimeout(300);
+                            await showClickRipple(page, finalCenter.x, finalCenter.y);
+                        }
+                        
                         await page.waitForSelector(action.selector, { timeout: 5000 }).catch(() => null);
                         await page.fill(action.selector, '');
                         await page.type(action.selector, action.value, { delay: 50 });
-                        await page.waitForTimeout(1000);
-                        totalDuration += action.value.length * 0.05 + 1.5;
+                        await page.waitForTimeout(1500);
                     }
                     break;
                 }
@@ -458,7 +537,6 @@ export async function recordInteractions(
                     await setSubtitle(page, text);
                     if (action.duration) {
                         await page.waitForTimeout(action.duration);
-                        totalDuration += action.duration / 1000;
                     }
                     break;
                 }
@@ -473,6 +551,10 @@ export async function recordInteractions(
                     break;
                 }
             }
+            
+            const actionEnd = Date.now() - videoStartTime;
+            actionMarkers.push({ actionIndex: i, start: actionStart, end: actionEnd });
+            console.log(`   [Action] Marker stored: ${actionStart}ms - ${actionEnd}ms`);
         }
 
         // Clear subtitle and let final state settle
@@ -506,5 +588,6 @@ export async function recordInteractions(
         duration: Math.round(totalDuration),
         actions,
         markers,
+        actionMarkers,
     };
 }

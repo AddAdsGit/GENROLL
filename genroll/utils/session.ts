@@ -1,4 +1,4 @@
-import { BrowserContext } from 'playwright';
+import type { BrowserContext } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -50,8 +50,15 @@ export function getSession(domain: string): SessionData | null {
                 sessions.set(domain, session);
                 return session;
             }
-            sessions.set(domain, data);
-            return data;
+            
+            // Validate it's a real session (must have cookies)
+            if (data && Array.isArray(data.cookies)) {
+                sessions.set(domain, data);
+                return data;
+            }
+            
+            console.warn(`[Session] ⚠️ Found file at ${sessionPath} but it doesn't look like a valid session. Ignoring.`);
+            return null;
         } catch {
             return null;
         }

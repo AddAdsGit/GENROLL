@@ -95,3 +95,36 @@ export async function analyzeAllPages(pages: PageInfo[], outputDir: string): Pro
 
     return analyses;
 }
+
+export async function generateProjectOverview(analyses: PageAnalysis[]): Promise<string> {
+    if (analyses.length === 0) return "A modern SaaS platform.";
+
+    console.log(`[Analyzer] Generating project-wide context from ${analyses.length} pages...`);
+
+    const summaryData = analyses.map(a => ({
+        url: a.page.url,
+        purpose: a.purpose,
+        elements: a.interactiveElements.map(el => el.label).join(', ')
+    }));
+
+    const prompt = `You are a project architect. Based on the following page-by-page analysis of a web application, provide a 2-3 paragraph summary of the overall "Project Context & Architecture".
+
+What is this application? What are its core features? Who is the target user?
+Be specific and avoid generic marketing speak. If you see specific branding (like "Slidin"), use it.
+
+DATA:
+${JSON.stringify(summaryData, null, 2)}
+
+Respond with the summary text only.`;
+
+    try {
+        // We use the first page's screenshot just to satisfy the multimodal requirement if needed, 
+        // but primarily we want the text analysis here.
+        const firstScreenshot = analyses[0].page.screenshotPath;
+        const responseText = await analyzeImage(firstScreenshot, prompt);
+        return responseText.trim();
+    } catch (error) {
+        console.error(`[Analyzer] Failed to generate project overview:`, error);
+        return analyses.map(a => a.purpose).join('. ');
+    }
+}

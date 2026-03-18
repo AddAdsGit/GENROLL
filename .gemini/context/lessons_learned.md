@@ -74,6 +74,36 @@ This file tracks architectural decisions, recurring bugs, and "gotchas" to impro
 - **Decision**: Generate Script → User Edits → Confirm & Generate Video.
 - **Why**: Users can review and edit narration before spending time on TTS and video recording.
 
+### Redundant Scene Duplication
+- **Root Cause**: Exploration loops capture multiple screenshots of the same page state (e.g., sequence of clicks). Narrating each as a 12s scene makes the video feel repetitive and slow.
+- **Fix**: Implemented `mergeSimilarAnalyses` in `scriptwriter.ts` to group consecutive identical paths/purposes into single logical segments.
+- **File**: `scriptwriter.ts`
+
+### Interaction Centering (Visual Robustness)
+- **Root Cause**: Playwright's default `click()` scrolls elements to the nearest edge, which can look "cut off" in a video. 
+- **Fix**: Explicitly used `scrollIntoViewIfNeeded()` in `recorder.ts` to center the target element before every interaction, ensuring maximum "wow" factor.
+- **File**: `recorder.ts`
+
+### Smart Interaction Recovery
+- **Root Cause**: Recording "stuck" when selectors were temporarily missing due to dynamic loading or hidden fields.
+- **Fix**: Added a "Search Scroll" recovery loop in `recorder.ts` that tries scrolling down/up to reveal elements before failing.
+- **File**: `recorder.ts`
+
+### Structured Action Generation (chosen)
+- **Decision**: Instruct Gemini to output specific UI actions (CLICK, TYPE, SCROLL) in a JSON list for each script segment.
+- **Why**: Allows the recorder to perform precise, grounded interactions instead of just "smoothly panning" over the page.
+- **Files**: `scriptwriter.ts`, `server.ts`, `schemas.ts`
+
+### Narrative Storytelling (chosen)
+- **Decision**: Assigned `sceneRole` (INTRO, ACTION_STEP, OUTRO) to segments.
+- **Why**: Creates a professional narrative arc with high-energy hooks and summarized closings.
+- **File**: `scriptwriter.ts`
+
+### Prioritizing pageId for Scene Matching (chosen)
+- **Decision**: Use `pageId` (unique screenshot path) as the primary key for associating script segments with page data in the UI.
+- **Why**: Handles duplicate titles and ensures Level 2 exploration popups are correctly visualized.
+- **File**: `App.tsx`
+
 ### Project Structure
 - **Decision**: Modular context files in `.gemini/context/`.
 - **Reasoning**: Optimizes token usage by distributing context.
@@ -84,7 +114,6 @@ This file tracks architectural decisions, recurring bugs, and "gotchas" to impro
 
 ### SSE Progress
 - **Decision**: Use Server-Sent Events for real-time progress.
-- **Reasoning**: Simpler than WebSocket, instant feedback to user.
 
 ## 💡 Key Constraints
 - **Agent Environment**: macOS.

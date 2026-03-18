@@ -72,8 +72,13 @@ export async function compileVideo(
                 
                 inputs.push(`-i "${n.audioPath}"`);
                 
-                // Get timestamp from markers, default to segment duration calculation if missing
-                const timestampMs = audioMarkers[`audio_${i}`] ?? (narrations.slice(0, i).reduce((sum, prev) => sum + (prev.exactDuration || prev.segment.duration), 0) * 1000);
+                // NEW: Use absolute action start time from recording session
+                // FALLBACK: cumulative duration if markers are missing
+                let timestampMs = audioMarkers[`audio_${i}`];
+                
+                if (timestampMs === undefined) {
+                    timestampMs = narrations.slice(0, i).reduce((sum, prev) => sum + (prev.exactDuration || prev.segment.duration), 0) * 1000;
+                }
                 
                 // adelay uses ms. Format: adelay=delay_left|delay_right
                 delays.push(`[${inputs.length - 1}:a]adelay=${Math.round(timestampMs)}|${Math.round(timestampMs)}[a${i}]`);
@@ -82,9 +87,10 @@ export async function compileVideo(
 
             const filterComplex = `${delays.join('; ')}; ${amixInputs.join('')}amix=inputs=${amixInputs.length}:normalize=0[aout]`;
 
-            // -shortest: ensures video stops when the recording stops, even if audio markers go slightly longer
+            // Removing -shortest: ensures audio finishes even if video is slightly shorter
+            // Ffmpeg will "freeze" the video on the last frame by default if video ends before audio.
             execSync(
-                `ffmpeg ${inputs.join(' ')} -filter_complex "${filterComplex}" -map 0:v -map "[aout]" -c:v libx264 -c:a aac -shortest -y "${outputPath}"`,
+                `ffmpeg ${inputs.join(' ')} -filter_complex "${filterComplex}" -map 0:v -map "[aout]" -c:v libx264 -c:a aac -y "${outputPath}"`,
                 { stdio: 'pipe' }
             );
 

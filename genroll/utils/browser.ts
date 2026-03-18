@@ -1,7 +1,10 @@
-let browser: any | null = null;
+import { chromium, Browser, BrowserContext, Page } from 'playwright';
+import { injectSession } from './session.js';
+
+let browser: Browser | null = null;
 let currentHeadlessState: boolean | null = null;
 
-export async function getBrowser(headless: boolean = true): Promise<any> {
+export async function getBrowser(headless: boolean = true): Promise<Browser> {
     // If browser exists but headless mode changed, close and relaunch
     if (browser && currentHeadlessState !== null && currentHeadlessState !== headless) {
         console.log(`🔄 [Browser] Switching from ${currentHeadlessState ? 'headless' : 'headed'} → ${headless ? 'headless' : 'headed'}`);
@@ -9,7 +12,6 @@ export async function getBrowser(headless: boolean = true): Promise<any> {
         browser = null;
     }
     if (!browser) {
-        const { chromium } = await import('playwright');
         browser = await chromium.launch({
             headless,
         });

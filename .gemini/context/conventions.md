@@ -17,7 +17,7 @@
 
 ### Pipeline Phases
 - **Discover**: Level 1 scrape → screenshots + analysis per page
-- **Generate Script**: AI writes narration per page (editable by user)
+- **Generate Script**: AI writes narration + **Structured Actions** (CLICK, TYPE) per page.
 - **Narrate**: TTS audio generation per scene (done FIRST for sync)
 - **Record**: Browser automation timed to exact audio durations
 - **Compile**: ffmpeg merges video + audio into final MP4

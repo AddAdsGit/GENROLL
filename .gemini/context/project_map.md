@@ -18,8 +18,9 @@
   - `genroll/`: Backend (Node.js + TypeScript).
     - `server.ts` → Express API (port 3001)
     - `tools/` → crawler.ts, screenshotter.ts, analyzer.ts, scriptwriter.ts, recorder.ts, narrator.ts, compiler.ts
-    - `utils/` → browser.ts, session.ts, gemini.ts
+    - `utils/` → browser.ts, session.ts, gemini.ts, gcp_utils.ts
     - `models/` → schemas.ts
+    - `test_tts.ts` → Health check for GCP audio generation
   - `client/`: Frontend (React + Vite, port 5173).
     - `src/App.tsx` → Main UI
     - `src/App.css` → All styling

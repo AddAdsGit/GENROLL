@@ -48,7 +48,7 @@ export interface ScriptSegment {
     pageTitle: string;
     narration: string;
     duration: number;
-    actions: string[];
+    actions: RecordingAction[];
     focusElementSelector?: string; // The element the AI should focus/click on
 }
 

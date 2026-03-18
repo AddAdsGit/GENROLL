@@ -792,15 +792,20 @@ ${selectedElementHints.join(', ')}` : ''}
                   </div>
                </div>
 
-               <input 
-                type="text" 
-                placeholder="Filter pages..." 
-                value={sitemapSearch}
-                onChange={e => setSitemapSearch(e.target.value)}
-                style={{ width: '100%', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border)', marginBottom: '12px', fontSize: '13px', outline: 'none', background: '#ffffff', color: 'var(--text)' }}
-               />
+               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <input 
+                    placeholder="Search sitemap..." 
+                    value={sitemapSearch} 
+                    onChange={e => setSitemapSearch(e.target.value)}
+                    style={{ flexGrow: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border)', fontSize: '13px', outline: 'none', background: '#ffffff', color: 'var(--text)' }}
+                  />
+                  <div style={{ display: 'flex', gap: '8px', marginLeft: '12px' }}>
+                    <button className="secondary-btn" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => setSelectedSitemapUrls(sitemap.map(p => p.url))}>Select All</button>
+                    <button className="secondary-btn" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => setSelectedSitemapUrls([])}>None</button>
+                  </div>
+                </div>
 
-               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxHeight: '300px', overflowY: 'auto', padding: '12px', background: '#ffffff', border: '1px solid var(--border)', borderRadius: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxHeight: '300px', overflowY: 'auto', padding: '12px', background: '#ffffff', border: '1px solid var(--border)', borderRadius: '12px' }}>
                  {sitemap.filter(p => !sitemapSearch || p.path.toLowerCase().includes(sitemapSearch.toLowerCase())).map(p => {
                     const isSelected = selectedSitemapUrls.includes(p.url);
                     return (
@@ -837,9 +842,15 @@ ${selectedElementHints.join(', ')}` : ''}
         {(streamedPages.length > 0) && (
           <section className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <div>
-                <span className="step-label">Step 2: Deep Context</span>
-                <h2 style={{ fontSize: '24px' }}>Captured Pages ({streamedPages.length})</h2>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '16px' }}>
+                <div>
+                  <span className="step-label">Step 2: Deep Context</span>
+                  <h2 style={{ fontSize: '24px' }}>Captured Pages ({streamedPages.length})</h2>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '4px' }}>
+                  <button className="secondary-btn" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => setSelectedPages(streamedPages.filter(p => !p.isExploreResult).map(p => p.id))}>Select All</button>
+                  <button className="secondary-btn" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => setSelectedPages([])}>None</button>
+                </div>
               </div>
             </div>
             
@@ -889,7 +900,7 @@ ${selectedElementHints.join(', ')}` : ''}
             </div>
           </section>
         )}
-
+ 
         {/* Step 3: Production Design */}
         {selectedPages.length > 0 && (
           <section className="section-card fade-in">
@@ -898,14 +909,14 @@ ${selectedElementHints.join(', ')}` : ''}
              <p style={{ color: 'var(--text-dim)', marginBottom: '24px' }}>
                Tell the AI what aspects of these {selectedPages.length} pages to highlight.
              </p>
-
+ 
              <textarea 
               style={{ width: '100%', height: '100px', padding: '16px', borderRadius: '12px', border: '1px solid var(--border)', font: 'inherit', marginBottom: '24px', outline: 'none', background: '#fff' }}
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               placeholder="e.g. Focus on the automation builder and how easy it is to drag and drop nodes..."
              />
-
+ 
               <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
                 <button className="primary-btn" style={{ flexGrow: 1, padding: '16px', justifyContent: 'center' }} onClick={generateScriptPreview} disabled={scriptLoading}>
                   {scriptLoading ? 'Generating Script...' : scriptPreview ? '✨ Regenerate New Script' : '✍️ Draft Video Script'}
@@ -919,7 +930,8 @@ ${selectedElementHints.join(', ')}` : ''}
                    </div>
                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '600px', overflowY: 'auto', padding: '16px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '16px' }}>
                       {scriptPreview.segments.map((seg, i) => {
-                        const page = streamedPages.find(p => p.id === seg.pageId || p.title === seg.pageTitle || p.path === seg.pageTitle);
+                        const page = streamedPages.find(p => p.id === seg.pageId) || 
+                                     streamedPages.find(p => p.title === seg.pageTitle || p.path === seg.pageTitle);
                         return (
                           <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '16px', background: '#fff', padding: '20px', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}>
                              {/* Scene Header */}
@@ -935,7 +947,7 @@ ${selectedElementHints.join(', ')}` : ''}
                                    <button onClick={() => deleteSegment(i)} className="secondary-btn" style={{ padding: '2px 8px', fontSize: '10px', color: '#dc2626', background: '#fff1f1', border: 'none' }}>Remove</button>
                                 </div>
                              </div>
-
+ 
                              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1fr) 2fr 1fr', gap: '20px' }}>
                                 {/* Column 1: Page Selection & Thumbnail */}
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -955,7 +967,7 @@ ${selectedElementHints.join(', ')}` : ''}
                                       </select>
                                       <div style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-dim)' }}>▼</div>
                                    </div>
-
+ 
                                    {page ? (
                                      <div style={{ width: '100%', aspectRatio: '16/9', borderRadius: '10px', overflow: 'hidden', border: '1px solid var(--border)', background: '#fff', position: 'relative' }}>
                                        <img src={`${API_BASE}${page.screenshot}`} alt={seg.pageTitle} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
@@ -966,7 +978,7 @@ ${selectedElementHints.join(', ')}` : ''}
                                      </div>
                                    )}
                                 </div>
-
+ 
                                 {/* Column 2: Narration Editor */}
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                                    <label style={{ display: 'block', fontSize: '10px', fontWeight: 800, color: 'var(--accent)', marginBottom: '12px', letterSpacing: '0.5px' }}>VOICE SCRIPT</label>
@@ -977,33 +989,51 @@ ${selectedElementHints.join(', ')}` : ''}
                                     placeholder="What should the AI say in this scene?"
                                    />
                                 </div>
-
-                                 {/* Column 3: Scene Focus (Action Editor) */}
-                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <label style={{ display: 'block', fontSize: '10px', fontWeight: 800, color: 'var(--accent)', marginBottom: '12px', letterSpacing: '0.5px' }}>ACTION SCRIPT (FOCUS)</label>
-                                    <div style={{ position: 'relative' }}>
-                                       <select 
-                                        value={seg.focusElementSelector || ''} 
-                                        onChange={e => updateSegmentFocusElement(i, e.target.value)}
-                                        style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', font: 'inherit', background: '#fff', outline: 'none', cursor: 'pointer', fontSize: '13px', appearance: 'none' }}
-                                        disabled={!page}
-                                       >
-                                          <option value="">None (Static / Auto-motion)</option>
-                                          {page?.interactiveElements?.map(el => (
-                                            <option key={el.selector} value={el.selector}>
-                                              {el.label || el.type.toUpperCase()}
-                                            </option>
-                                          ))}
-                                       </select>
-                                       <div style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-dim)' }}>▼</div>
-                                    </div>
-                                    <div style={{ marginTop: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
-                                       <p style={{ fontSize: '11px', color: 'var(--text-dim)', margin: 0, lineHeight: '1.5' }}>
-                                          Choose an element. The AI will perfectly sync a smooth mouse movement and click to this target while the voice script is read.
-                                       </p>
-                                    </div>
-                                 </div>
-                              </div>
+ 
+                                {/* Column 3: Scene Actions */}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                      <label style={{ display: 'block', fontSize: '10px', fontWeight: 800, color: 'var(--accent)', marginBottom: '4px', letterSpacing: '0.5px' }}>SCENE ACTIONS</label>
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                         {seg.actions && seg.actions.length > 0 ? (
+                                            seg.actions.map((act, idx) => (
+                                               <div key={idx} style={{ fontSize: '11px', padding: '6px 10px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '6px', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                  <span style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: '9px' }}>{act.type}</span>
+                                                  <span>{act.description}</span>
+                                               </div>
+                                            ))
+                                         ) : (
+                                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', fontStyle: 'italic', padding: '6px 10px', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '6px' }}>
+                                               Auto-motion (Smooth Movement)
+                                            </div>
+                                         )}
+                                      </div>
+                                      
+                                      <div style={{ marginTop: '12px' }}>
+                                         <label style={{ display: 'block', fontSize: '9px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>MANUAL FOCUS ELEMENT</label>
+                                         <div style={{ position: 'relative' }}>
+                                            <select 
+                                             value={seg.focusElementSelector || ''} 
+                                             onChange={e => updateSegmentFocusElement(i, e.target.value)}
+                                             style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border)', font: 'inherit', background: '#fff', outline: 'none', cursor: 'pointer', fontSize: '12px', appearance: 'none' }}
+                                             disabled={!page}
+                                            >
+                                               <option value="">Default Focus</option>
+                                               {page?.interactiveElements?.map(el => (
+                                                 <option key={el.selector} value={el.selector}>
+                                                   {el.label || el.type.toUpperCase()}
+                                                 </option>
+                                               ))}
+                                            </select>
+                                            <div style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-dim)', fontSize: '10px' }}>▼</div>
+                                         </div>
+                                      </div>
+                                   </div>
+                                   <p style={{ fontSize: '11px', color: 'var(--text-dim)', margin: 0, lineHeight: '1.5' }}>
+                                      Choose an element. The AI will perfectly sync a smooth mouse movement and click to this target while the voice script is read.
+                                   </p>
+                                </div>
+                             </div>
                           </div>
                         );
                       })}

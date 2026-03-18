@@ -890,24 +890,32 @@ app.post('/api/generate-stream', async (req, res) => {
         const recordingUrl = selectedAnalyses[0]?.page?.url || `https://${domain}`;
         const recordActions: RecordingAction[] = [];
 
+        let lastUrl = '';
         for (let i = 0; i < script.segments.length; i++) {
             const seg = script.segments[i];
             const analysis = manifest.analyses.find((a: any) => a?.page?.screenshotPath === seg.pageId) || selectedAnalyses[i];
-            const pageUrl = analysis?.page?.url;
+            const pageUrl = (analysis?.page?.url || "").split('#')[0]; 
             
-            // Initial navigation only (except for first)
-            if (i > 0 && pageUrl) {
+            // 1. NAVIGATION
+            if (i === 0) {
+                lastUrl = pageUrl;
+            } else if (pageUrl && pageUrl !== lastUrl) {
                 recordActions.push({ type: 'navigate', value: pageUrl, description: `Navigate to: ${seg.pageTitle}` });
+                recordActions.push({ type: 'wait', duration: 1500, description: 'Wait for page load' });
+                lastUrl = pageUrl;
             }
 
-            // Restore setup actions if any
+            // 2. SETUP (Pre-actions)
             if (analysis?.setupActions && analysis.setupActions.length > 0) {
                 for (const act of analysis.setupActions) {
                     recordActions.push(act);
-                    recordActions.push({ type: 'wait', duration: 800, description: 'Wait after setup step' });
+                    recordActions.push({ type: 'wait', duration: 600, description: 'Stabilize UI' });
                 }
             }
 
+            // 3. AUDIO SYNC & DYNAMIC MOTION SCALING
+            const targetDurationMs = (seg.duration || 12) * 1000;
+            
             // Subtitle marker for audio sync
             recordActions.push({
                 type: 'subtitle',
@@ -916,23 +924,38 @@ app.post('/api/generate-stream', async (req, res) => {
                 syncMarker: `audio_${i}`
             });
 
-            // Action timing: We use a buffer of 1.5x the estimated duration to ensure we capture enough video
-            // The compiler will later trim/sync this to the exact audio duration.
-            const estimatedMs = (seg.duration || 10) * 1000;
-            const actionBufferMs = Math.floor(estimatedMs * 1.5); // 50% buffer to avoid early cut-offs
+            // 4. PROCESS SEGMENT ACTIONS
+            const rawActions = seg.actions || [];
+            if (rawActions.length > 0) {
+                // Heuristic: Estimate base time: moves (800), clicks (1500), type (2000), scroll (2000)
+                let baseActionTime = 0;
+                rawActions.forEach((a: any) => {
+                    if (a.duration) baseActionTime += a.duration;
+                    else if (a.type === 'click') baseActionTime += 1500;
+                    else if (a.type === 'mouse-move') baseActionTime += 800;
+                    else if (a.type === 'type') baseActionTime += 2000;
+                    else if (a.type === 'scroll') baseActionTime += 2000;
+                    else baseActionTime += 1000;
+                });
 
-            if (seg.actions && seg.actions.length > 0) {
-                const actionTimeMs = Math.floor(actionBufferMs / seg.actions.length);
-                for (const act of seg.actions) {
-                    recordActions.push({ ...act, duration: act.duration || actionTimeMs });
+                // Scale factor to fill duration (max 3x slowdown, min 1x)
+                const scale = Math.min(3, Math.max(1, (targetDurationMs * 0.8) / Math.max(1, baseActionTime)));
+                
+                for (const act of rawActions) {
+                    const scaledAct = { ...act };
+                    if (scaledAct.type === 'mouse-move' || scaledAct.type === 'scroll') {
+                        scaledAct.duration = Math.round((act.duration || (act.type === 'mouse-move' ? 800 : 2000)) * scale);
+                    } else if (scaledAct.type === 'wait') {
+                        scaledAct.duration = Math.round((act.duration || 1000) * scale);
+                    }
+                    recordActions.push(scaledAct);
                 }
             } else {
-                // Fallback fluid motion: Focus on target + Persistent Micro-motion
+                // FALLBACK: Move to focus element and "breathe"
                 const focusElementSelector = seg.focusElementSelector || 'body';
-                const moveTime = Math.floor(actionBufferMs * 0.3);
-                const motionTime = actionBufferMs - moveTime;
+                const moveTime = Math.min(3000, targetDurationMs * 0.3);
+                const motionTime = Math.max(3000, targetDurationMs - moveTime - 1500); // Leave room for tail buffer
                 
-                // Step A: Smooth move to focus
                 recordActions.push({ 
                     type: 'mouse-move', 
                     selector: focusElementSelector, 
@@ -940,15 +963,21 @@ app.post('/api/generate-stream', async (req, res) => {
                     description: `Focus on ${seg.pageTitle}` 
                 });
 
-                // Step B: Circle/Jiggle around target to keep it "alive" while speaking
                 recordActions.push({ 
                     type: 'wait', 
                     selector: focusElementSelector, 
                     duration: motionTime, 
-                    motion: i % 2 === 0 ? 'circle' : 'jiggle', // Alternate motions for variety
+                    motion: i % 2 === 0 ? 'circle' : 'jiggle',
                     description: `Highlighting ${seg.pageTitle}` 
                 });
             }
+
+            // 5. TAIL BUFFER (Ensure narration finishes)
+            recordActions.push({ 
+                type: 'wait', 
+                duration: Math.max(1500, targetDurationMs * 0.15),
+                description: 'End segment' 
+            });
         }
         recordActions.push({ type: 'subtitle', value: '', description: 'Clear subtitle' });
 
@@ -978,8 +1007,8 @@ app.post('/api/generate-stream', async (req, res) => {
             };
         });
 
-        const sessionPath = path.join(outputDir, '.session.json');
-        fs.writeFileSync(sessionPath, JSON.stringify({ lastExport: metadataExport, videoType: 'v1_broll' }, null, 2));
+        const metadataPath = path.join(outputDir, '.metadata.json');
+        fs.writeFileSync(metadataPath, JSON.stringify({ lastExport: metadataExport, videoType: 'v1_broll' }, null, 2));
 
         res.write(`data: ${JSON.stringify({
             step: 'done',
