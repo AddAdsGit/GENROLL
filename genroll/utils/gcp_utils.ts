@@ -7,8 +7,20 @@ import 'dotenv/config';
 // GCP Credentials can be provided via GOOGLE_APPLICATION_CREDENTIALS env var
 // which points to the gcp-key.json file path.
 
-const ttsClient = new TextToSpeechClient();
-const storage = new Storage();
+
+const keyPath = path.join(process.cwd(), 'gcp-key.json');
+const authOptions = fs.existsSync(keyPath) 
+    ? { keyFilename: keyPath } 
+    : { apiKey: process.env.GOOGLE_API_KEY };
+
+if (fs.existsSync(keyPath)) {
+    console.log(`[GCP Auth] 🛡️ Using Service Account key from ${keyPath}`);
+} else {
+    console.warn(`[GCP Auth] ⚠️ gcp-key.json not found, falling back to API Key.`);
+}
+
+const ttsClient = new TextToSpeechClient(authOptions);
+const storage = new Storage(authOptions);
 
 /**
  * Synthesize speech using Google Cloud Text-to-Speech
@@ -19,7 +31,13 @@ export async function synthesizeSpeech(text: string, outputPath: string): Promis
     const request = {
         input: { text },
         voice: { languageCode: 'en-US', ssmlGender: 'NEUTRAL' as const },
-        audioConfig: { audioEncoding: 'MP3' as const },
+        audioConfig: { 
+            audioEncoding: 'MP3' as const,
+            effectsProfileId: ['small-bluetooth-speaker-class-device'], // Optimization for common speakers
+            pitch: 0,
+            speakingRate: 1.0,
+            volumeGainDb: 3.0 // Increase volume by 3dB
+        },
     };
 
     const [response] = await ttsClient.synthesizeSpeech(request);

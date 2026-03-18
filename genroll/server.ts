@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import { execSync } from 'child_process';
 import { crawlApp } from './tools/crawler.js';
 import { screenshotAllPages } from './tools/screenshotter.js';
-import { analyzeAllPages, analyzePage } from './tools/analyzer.js';
+import { analyzeAllPages, analyzePage, generateProjectOverview } from './tools/analyzer.js';
 import { recordInteractions, RecordingAction } from './tools/recorder.js';
 import { generateScript } from './tools/scriptwriter.js';
 import { narrateScript } from './tools/narrator.js';
@@ -195,7 +195,9 @@ app.post('/api/sitemap', async (req, res) => {
             const { context: checkCtx, page: checkPage } = await createPage(hasSavedSession ? domain : undefined, backendSettings.headless);
             let loginCheck: any;
             try {
-                await checkPage.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
+                await checkPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+                // Stabilization wait for JS redirects/renders
+                await new Promise(r => setTimeout(r, 1500));
                 loginCheck = await isLoginPage(checkPage, url);
             } finally {
                 await checkCtx.close();
@@ -252,7 +254,9 @@ app.post('/api/discover-stream', async (req, res) => {
             sendEvent('status', { detail: 'Checking for login wall...', progress: 5 });
             const { context: checkCtx, page: checkPage } = await createPage(hasSavedSession ? domain : undefined, backendSettings.headless);
             try {
-                await checkPage.goto(url || specificUrls[0], { waitUntil: 'networkidle', timeout: 20000 });
+                await checkPage.goto(url || specificUrls[0], { waitUntil: 'domcontentloaded', timeout: 60000 });
+                // Stabilization wait
+                await new Promise(r => setTimeout(r, 1500));
                 const loginCheck = await isLoginPage(checkPage, url || specificUrls[0]);
 
                 if (loginCheck.isLogin) {
@@ -307,12 +311,15 @@ app.post('/api/discover-stream', async (req, res) => {
 
             const { context: ssCtx, page: ssPage } = await createPage(domain, backendSettings.headless);
             try {
-                const navigationResult = await ssPage.goto(pageInfo.url, { waitUntil: 'networkidle', timeout: 20000 }).catch(e => {
+                const navigationResult = await ssPage.goto(pageInfo.url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(e => {
                     console.warn(`[Discover] ⚠️ Navigation failed for ${pageInfo.url}:`, e.message);
                     return null;
                 });
                 
                 if (!navigationResult) continue;
+
+                // Wait for dynamic content/components to render
+                await new Promise(r => setTimeout(r, 2500));
 
                 const landedUrl = ssPage.url();
                 const normalizedLanded = landedUrl.split('#')[0].replace(/\/$/, ''); // Basic normalization
@@ -324,11 +331,13 @@ app.post('/api/discover-stream', async (req, res) => {
                 landedSeen.add(normalizedLanded);
 
                 // Periodic check for login walls that might appear after navigation
+                // Final wait for any late-appearing login walls
+                await new Promise(r => setTimeout(r, 1000));
                 const loginCheck = await isLoginPage(ssPage, pageInfo.url);
                 if (loginCheck.isLogin) {
-                    sendEvent('auth_required', { reason: `Login required at ${pageInfo.path}`, loginUrl: loginCheck.loginUrl });
-                    res.end();
-                    return;
+                    console.log(`[Discover] ⚠️ Skipping ${pageInfo.path} - requires authentication: ${loginCheck.reason}`);
+                    // Don't terminate, just skip and continue to other pages
+                    continue; 
                 }
 
                 const safeName = pageInfo.path.replace(/\//g, '_').replace(/^_/, '') || 'home';
@@ -369,18 +378,23 @@ app.post('/api/discover-stream', async (req, res) => {
 
         await closeBrowser();
 
+        // Step 4: Generate Global Project Context
+        sendEvent('status', { detail: '🧠 Synthesizing project architecture...', progress: 95 });
+        const projectContext = await generateProjectOverview(analyses);
+        
         // Save manifest
         const manifest = {
             url, domain,
             totalPagesFound: foundPages.length,
             pagesProcessed: analyses.length,
+            projectContext, // Save the new rich context
             pages: screenshotted,
             analyses,
             createdAt: new Date().toISOString(),
         };
         fs.writeFileSync(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
-        sendEvent('done', { domain, analyzedPages: analyses.length });
+        sendEvent('done', { domain, analyzedPages: analyses.length, projectContext });
 
     } catch (error: any) {
         logger.error('API', 'Discover Stream Error', { error: error.message, stack: error.stack });
@@ -393,58 +407,70 @@ app.post('/api/discover-stream', async (req, res) => {
 // Helper: Check if a page is a login/auth page
 async function isLoginPage(page: any, originalUrl: string): Promise<{ isLogin: boolean; reason: string; loginUrl: string }> {
     const finalUrl = page.url();
-    const enteredPath = new URL(originalUrl).pathname;
-    let landedPath = '/';
-    try {
-        landedPath = new URL(finalUrl).pathname;
-    } catch { }
+    const originalUrlObj = new URL(originalUrl);
+    const finalUrlObj = new URL(finalUrl);
 
-    const redirectedToLogin = (landedPath.includes('login') || landedPath.includes('signin')) &&
-        !(enteredPath.includes('login') || enteredPath.includes('signin'));
+    // Full URL strings for matching (including hash)
+    const originalFull = (originalUrlObj.pathname + (originalUrlObj.hash || '')).toLowerCase();
+    const finalFull = (finalUrlObj.pathname + (finalUrlObj.hash || '')).toLowerCase();
 
-    const isExplicitLogin = enteredPath.includes('login') || enteredPath.includes('signin');
+    // Redirection detection: check if either pathname or hash changed to something with auth keywords
+    const redirectedToLogin = (finalFull.includes('login') || finalFull.includes('signin') || finalFull.includes('auth')) &&
+        !(originalFull.includes('login') || originalFull.includes('signin') || originalFull.includes('auth'));
+
+    const isExplicitLogin = originalFull.includes('login') || originalFull.includes('signin') || originalFull.includes('auth');
 
     const hasPasswordField = await page.evaluate(() =>
         document.querySelector('input[type="password"]') !== null
     );
 
     const title = (await page.title()).toLowerCase();
-    const loginKeywords = ['login', 'log in', 'sign in', 'signin', 'auth', 'welcome back', 'sign up', 'signup'];
-    const dashboardKeywords = ['dashboard', 'logout', 'log out', 'sign out', 'signout', 'overview', 'home', 'project', 'account', 'settings'];
+    const loginKeywords = ['login', 'log in', 'sign in', 'signin', 'auth', 'welcome back', 'sign up', 'signup', 'authenticate'];
+    const authMarkers = ['logout', 'log out', 'sign out', 'signout', 'dashboard', 'overview', 'projects', 'my account', 'settings'];
 
-    // If title has dashboard keywords, probably not a login page
-    const hasDashboardMarkers = dashboardKeywords.some(h => title.includes(h));
+    // If title has auth markers, we are logged in
+    const hasAuthMarkersInTitle = authMarkers.some(h => title.includes(h));
 
-    const titleHint = !hasDashboardMarkers && loginKeywords.some(h => title.includes(h));
+    const titleHint = !hasAuthMarkersInTitle && loginKeywords.some(h => title.includes(h));
 
     // NEW: Body Keyword Scanning (Check button/link text)
-    const bodyHint = await page.evaluate(({ keywords, dashboardKeywords }: { keywords: string[], dashboardKeywords: string[] }) => {
+    const bodyHint = await page.evaluate(({ keywords, authMarkers }: { keywords: string[], authMarkers: string[] }) => {
         const text = document.body.innerText.toLowerCase();
         
-        // If we see "Logout" or "Sign out" anywhere, it's NOT a login page, it's an authenticated page
-        if (dashboardKeywords.some(k => text.includes(k) && (k.includes('out') || k === 'dashboard'))) {
-            return { found: false, blockedBy: 'Auth markers found' };
+        // If we see "Logout" or "Sign out" as separate words, or "Dashboard", we are logged in
+        if (authMarkers.some(k => text.includes(k))) {
+            return { found: false, blockedBy: 'Auth markers found in body' };
         }
 
-        const triggers = ['a', 'button', 'span', 'li'];
+        // Check for common login elements specifically
+        const triggers = ['a', 'button', 'input[type="submit"]', 'h1', 'h2'];
         const elements = document.querySelectorAll(triggers.join(','));
         for (const el of Array.from(elements)) {
-            const elText = el.textContent?.toLowerCase() || '';
+            const elText = el.textContent?.trim().toLowerCase() || '';
             const matchingKeyword = keywords.find(k => elText === k || (elText.length < 20 && elText.includes(k)));
-            if (matchingKeyword) {
-                // Heuristic: If we find "Sign in" or "Login" as a prominent button/link text
+            if (matchingKeyword && (el as any).offsetParent !== null) { // Element is visible
                 return { found: true, keyword: matchingKeyword, element: elText };
             }
         }
         return { found: false };
-    }, { keywords: loginKeywords, dashboardKeywords });
+    }, { keywords: loginKeywords, authMarkers });
 
-    if (!hasDashboardMarkers && (redirectedToLogin || isExplicitLogin || hasPasswordField || titleHint || bodyHint.found)) {
-        const reason = redirectedToLogin ? 'Page redirected to login'
+    const hasLogoutInBody = bodyHint.blockedBy === 'Auth markers found in body';
+
+    // priority: redirectedToLogin, is ExplicitLogin, hasPasswordField are VERY strong.
+    const isLandingPage = finalFull === '/' || finalFull === '' || finalFull === '/#';
+    const hasLoginSignal = redirectedToLogin || isExplicitLogin || hasPasswordField;
+    
+    // bodyHint is only a signal if it's not a common landing page with a login link
+    const validBodyHint = bodyHint.found && (!isLandingPage || hasPasswordField || finalFull.includes('login'));
+    const validTitleHint = titleHint && (!isLandingPage || hasPasswordField || finalFull.includes('signin'));
+
+    if (!hasLogoutInBody && (hasLoginSignal || validTitleHint || validBodyHint)) {
+        const reason = hasPasswordField ? 'Password field detected'
+            : redirectedToLogin ? 'Page redirected to login/auth'
             : isExplicitLogin ? 'Explicit login URL entered'
-            : hasPasswordField ? 'Login form detected'
-            : titleHint ? 'Page title suggests login'
-            : `Login keyword '${bodyHint.keyword}' found in page content`;
+            : validTitleHint ? 'Page title suggests login'
+            : `Login keyword '${bodyHint.keyword}' found in page button/link`;
         return { isLogin: true, reason, loginUrl: finalUrl };
     }
     return { isLogin: false, reason: '', loginUrl: '' };
@@ -716,11 +742,27 @@ Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP
                 currentStep++;
             }
 
-            logger.info('Explore', 'Loop finished', { steps: currentStep, newPages: capturedPages.length });
+            // Step 4: Final Synthesis - Generate Global Project Context from all captured pages
+            sendEvent('status', { detail: '🧠 Updating project architecture...', progress: 95 });
+            const projectContext = await generateProjectOverview(capturedAnalyses);
+            
+            // Update manifest with new projectContext
+            const manifestPath = path.join(outputDir, 'manifest.json');
+            if (fs.existsSync(manifestPath)) {
+                try {
+                    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+                    manifest.projectContext = projectContext;
+                    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+                } catch (e) {
+                    logger.error('Explore', 'Failed to update manifest with context', e);
+                }
+            }
+
             sendEvent('done', { 
                 domain, 
                 steps: currentStep, 
                 newPages: capturedPages.length,
+                projectContext,
                 reason: currentStep >= maxSteps ? 'Max steps reached' : 'Goal accomplished'
             });
 
@@ -824,58 +866,41 @@ app.post('/api/generate-stream', async (req, res) => {
             selectedAnalyses = manifest.analyses;
         }
 
-        // Derive Global Context from Landing Page or first analysis
+        // Derive Global Context from Manifest (preferred) or Landing Page
         const landingPage = manifest.analyses.find((a: any) => a?.page?.path === '/' || a?.page?.path === '') || manifest.analyses[0];
-        const globalContext = landingPage ? `Product Context: ${landingPage.purpose}` : "A modern SaaS platform.";
+        const projectContext = manifest.projectContext || (landingPage ? `Product Context: ${landingPage.purpose}` : "A modern SaaS platform.");
 
         // Step 1: Get script (use confirmed script from request, or generate new one)
         let script;
+
         if (req.body.confirmedScript) {
             script = req.body.confirmedScript;
             sendProgress('script', `📝 Using your confirmed script (${script.segments.length} scenes)`, 10);
         } else {
             sendProgress('script', '📝 Writing voiceover script...', 10);
-            script = await generateScript(selectedAnalyses, prompt, outputDir, globalContext);
+            script = await generateScript(selectedAnalyses, prompt, outputDir, projectContext);
         }
         sendProgress('script', `✅ Script: "${script.title}" (${script.segments.length} segments)`, 20);
 
-        // Step 2: NARRATE FIRST — get exact audio durations
-        sendProgress('narrate', '🎙️ Generating AI voiceover...', 25);
-        const narrations = await narrateScript(script, outputDir);
-        sendProgress('narrate', `✅ ${narrations.length} audio segments ready`, 45);
+        // EXTRA: Pre-calculate approximate durations for the recording phase if needed,
+        // but we'll mostly rely on the script's estimated durations for the "B-roll" buffer.
 
-        // Step 3: Build recording actions using EXACT audio durations
-        sendProgress('record', '🎥 Building synced recording plan...', 50);
+        // Step 2: RECORD FIRST — capture exact action timestamps
+        sendProgress('record', '🎥 Recording synced B-roll (Video-First)...', 25);
         const recordingUrl = selectedAnalyses[0]?.page?.url || `https://${domain}`;
-
         const recordActions: RecordingAction[] = [];
 
         for (let i = 0; i < script.segments.length; i++) {
             const seg = script.segments[i];
-            // Use pageId for robust matching, fallback to index
             const analysis = manifest.analyses.find((a: any) => a?.page?.screenshotPath === seg.pageId) || selectedAnalyses[i];
             const pageUrl = analysis?.page?.url;
-            // Use EXACT audio duration from ffprobe (not estimate)
-            const exactMs = (narrations[i]?.exactDuration || seg.duration || 12) * 1000;
-
-            // Find the "best" element to focus on for this scene
-            const focusElement = analysis?.interactiveElements?.find((el: any) => 
-                seg.narration.toLowerCase().includes(el.label.toLowerCase()) ||
-                seg.narration.toLowerCase().includes(el.type.toLowerCase())
-            ) || analysis?.interactiveElements[0];
-
-            // ── Building the Record Plan for this Segment ──
             
-            // 1. Navigate to page (except first)
+            // Initial navigation only (except for first)
             if (i > 0 && pageUrl) {
-                recordActions.push({
-                    type: 'navigate',
-                    value: pageUrl,
-                    description: `Navigate to: ${seg.pageTitle}`,
-                });
+                recordActions.push({ type: 'navigate', value: pageUrl, description: `Navigate to: ${seg.pageTitle}` });
             }
 
-            // 2. Setup Actions (Popups, sidebars, etc.)
+            // Restore setup actions if any
             if (analysis?.setupActions && analysis.setupActions.length > 0) {
                 for (const act of analysis.setupActions) {
                     recordActions.push(act);
@@ -883,68 +908,66 @@ app.post('/api/generate-stream', async (req, res) => {
                 }
             }
 
-            // 3. Show Subtitle (Sync with narration start)
-            const subtitleText = seg.narration.length > 120
-                ? seg.narration.slice(0, 117) + '...'
-                : seg.narration;
+            // Subtitle marker for audio sync
             recordActions.push({
                 type: 'subtitle',
-                value: subtitleText,
-                description: `Subtitle: ${seg.pageTitle}`,
-                syncMarker: `audio_${i}`,
+                value: seg.narration.slice(0, 117) + (seg.narration.length > 117 ? '...' : ''),
+                description: `Scene ${i+1}: ${seg.pageTitle}`,
+                syncMarker: `audio_${i}`
             });
 
-            // 4. Storyteller Sync Engine: Automatic Fluid Motion
-            const focusElementSelector = seg.focusElementSelector || 'body';
-            
-            // Distribute exactMs into 3 fluid segments to fill the audio time perfectly
-            const waitIntro = Math.floor(exactMs * 0.20);   // 20% wait to let user read subtitle
-            const moveTime = Math.floor(exactMs * 0.50);    // 50% smooth mouse movement to target
-            const actionTime = exactMs - waitIntro - moveTime; // 30% interaction (click/jiggle)
+            // Action timing: We use a buffer of 1.5x the estimated duration to ensure we capture enough video
+            // The compiler will later trim/sync this to the exact audio duration.
+            const estimatedMs = (seg.duration || 10) * 1000;
+            const actionBufferMs = Math.floor(estimatedMs * 1.5); // 50% buffer to avoid early cut-offs
 
-            // Step A: Initial Wait / Read
-            recordActions.push({
-                type: 'wait',
-                duration: waitIntro,
-                description: `Read: ${seg.pageTitle}`,
-                selector: 'body'
-            });
+            if (seg.actions && seg.actions.length > 0) {
+                const actionTimeMs = Math.floor(actionBufferMs / seg.actions.length);
+                for (const act of seg.actions) {
+                    recordActions.push({ ...act, duration: act.duration || actionTimeMs });
+                }
+            } else {
+                // Fallback fluid motion: Focus on target + Persistent Micro-motion
+                const focusElementSelector = seg.focusElementSelector || 'body';
+                const moveTime = Math.floor(actionBufferMs * 0.3);
+                const motionTime = actionBufferMs - moveTime;
+                
+                // Step A: Smooth move to focus
+                recordActions.push({ 
+                    type: 'mouse-move', 
+                    selector: focusElementSelector, 
+                    duration: moveTime, 
+                    description: `Focus on ${seg.pageTitle}` 
+                });
 
-            // Step B: Smooth Navigation to Focus Element
-            recordActions.push({
-                type: 'mouse-move',
-                selector: focusElementSelector,
-                duration: moveTime,
-                description: `Moving to ${focusElementSelector}`
-            });
-
-            // Step C: Interaction / Highlight
-            const isBody = focusElementSelector === 'body';
-            recordActions.push({
-                type: isBody ? 'wait' : 'click',
-                selector: focusElementSelector,
-                duration: actionTime,
-                motion: 'circle',
-                description: isBody ? `Viewing ${seg.pageTitle}` : `Interacting with ${focusElementSelector}`
-            });
+                // Step B: Circle/Jiggle around target to keep it "alive" while speaking
+                recordActions.push({ 
+                    type: 'wait', 
+                    selector: focusElementSelector, 
+                    duration: motionTime, 
+                    motion: i % 2 === 0 ? 'circle' : 'jiggle', // Alternate motions for variety
+                    description: `Highlighting ${seg.pageTitle}` 
+                });
+            }
         }
-
-        // Clear subtitle
         recordActions.push({ type: 'subtitle', value: '', description: 'Clear subtitle' });
 
-        // Step 4: RECORD timed to exact audio
-        sendProgress('record', `🎥 Recording ${script.segments.length} synced pages...`, 55);
         const recording = await recordInteractions(recordingUrl, recordActions, outputDir, 'explainer-raw', domain);
-        sendProgress('record', `✅ Recording complete (${recording.duration}s)`, 75);
+        sendProgress('record', `✅ Recording complete (${recording.duration}s)`, 50);
 
-        // Step 5: Compile with Precision Sync
+        // Step 3: NARRATE — aligned to recorded actions
+        sendProgress('narrate', '🎙️ Generating AI voiceover...', 55);
+        const narrations = await narrateScript(script, outputDir);
+        sendProgress('narrate', `✅ ${narrations.length} audio segments ready`, 75);
+
+        // Step 4: COMPILE — Precision sync using action markers from Step 2
         sendProgress('compile', '🎬 Compiling final video with precision sync...', 80);
         const result = await compileVideo(recording.videoPath, narrations, outputDir, 'final-explainer', recording.markers);
         sendProgress('complete', '🎉 Video ready!', 100);
 
-        // ── Step 6: V2 Metadata Export (Timestamps) ──
+        // Step 5: Metadata Export
         const metadataExport = narrations.map((n, i) => {
-            const startTime = narrations.slice(0, i).reduce((sum, prev) => sum + prev.exactDuration, 0);
+            const startTime = recording.markers[`audio_${i}`] / 1000 || 0;
             return {
                 sceneIndex: i,
                 pageTitle: n.segment.pageTitle,
@@ -955,17 +978,9 @@ app.post('/api/generate-stream', async (req, res) => {
             };
         });
 
-        // Save metadata to manifest/session for V2 reuse
         const sessionPath = path.join(outputDir, '.session.json');
-        let sessionData: any = {};
-        if (fs.existsSync(sessionPath)) {
-            sessionData = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
-        }
-        sessionData.lastExport = metadataExport;
-        sessionData.videoType = 'v1_broll';
-        fs.writeFileSync(sessionPath, JSON.stringify(sessionData, null, 2));
+        fs.writeFileSync(sessionPath, JSON.stringify({ lastExport: metadataExport, videoType: 'v1_broll' }, null, 2));
 
-        // Send final result
         res.write(`data: ${JSON.stringify({
             step: 'done',
             video: `/output/${domain}/final-explainer.mp4`,

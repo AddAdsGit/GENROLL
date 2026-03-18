@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { ScriptSegment, VideoScript } from './scriptwriter.js';
+import { ScriptSegment, VideoScript } from '../models/schemas.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import 'dotenv/config';
@@ -92,7 +92,7 @@ export async function narrateScript(
     console.log(`[Narrator] Generating audio for ${script.segments.length} segments in parallel...`);
 
     // Fire all TTS calls concurrently
-    const promises = script.segments.map((seg, i) => narrateSegment(seg, outputDir, i));
+    const promises = script.segments.map((seg: ScriptSegment, i: number) => narrateSegment(seg, outputDir, i));
     const results = await Promise.all(promises);
 
     console.log(`[Narrator] ✅ All ${results.length} segments narrated.`);

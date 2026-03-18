@@ -29,6 +29,9 @@
 - [x] **Sync Engine** — Mathematically exact A/V alignment for fluid human-like cursor motion.
 - [x] **Level 2 Rich Context** — Unique titles, intent tracking, and strict `pageId` matching.
 - [x] **UI Polish** — Chronological logs, smooth progress bar, and 'Clear Logs' feature.
+- [x] **Structured Scripting** — Gemini now generates specific UI actions (CLICK, TYPE) per scene.
+- [x] **Scene UI Mapping** — Strict `pageId` matching ensures Level 2 popups show correct screenshots.
+- [x] **JSX Recovery** — Restored `App.tsx` from major corruption; implemented robust block-replacement patterns.
 
 ## 🎯 Project Scope
 - **V1 (Current):** The Hackathon Engine. Focus on perfect Playwright + Gemini sync for SaaS B-roll.
@@ -50,7 +53,7 @@ Script → User Edits → Narrate (exact) → Record (timed to audio) → Compil
 ```
 
 ## Immediate Blockers
-- TTS may be silent without billing-enabled API key
+- [x] GCP TTS "Permission Denied" — Fixed by switching to Service Account (gcp-key.json).
 
 - [ ] Architecture diagram finalized in submission
 - [x] GCP Integration & Deployment Setup
