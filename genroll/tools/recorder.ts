@@ -1,7 +1,19 @@
-import { chromium, BrowserContext, Page } from 'playwright';
-import { applySession } from '../utils/session.js';
+import { chromium, Page, BrowserContext } from 'playwright';
+import { createPage } from '../utils/browser.js';
+import { browserRegistry } from '../utils/browser_registry.js';
+import { injectSession } from '../utils/session.js';
 import * as path from 'path';
 import * as fs from 'fs';
+import { 
+    setupRecordingOverlays, 
+    moveCursorTo, 
+    setCursorPos, 
+    showClickRipple, 
+    setSubtitle, 
+    flashTransition, 
+    jiggleMouse, 
+    circleMouse 
+} from '../utils/visuals.js';
 
 export interface RecordingAction {
     type: 'click' | 'scroll' | 'wait' | 'navigate' | 'type' | 'subtitle' | 'mouse-move';
@@ -19,263 +31,6 @@ export interface RecordingResult {
     actions: RecordingAction[];
     markers: Record<string, number>; // exact timestamps (ms) for sync markers
     actionMarkers: Array<{ actionIndex: number; start: number; end: number }>; // exact timestamps for each action
-}
-
-// ── Overlay CSS + HTML injected into every page ──
-const OVERLAY_CSS = `
-/* GENROLL Visible Cursor */
-#genroll-cursor {
-    position: fixed;
-    width: 20px; height: 20px;
-    background: radial-gradient(circle, #6c5ce7 60%, rgba(108,92,231,0.3));
-    border: 2px solid white;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 99999;
-    /* No CSS transition — movement handled by JS steps for human-like feel */
-    box-shadow: 0 0 12px rgba(108,92,231,0.6), 0 0 4px rgba(255,255,255,0.4);
-    transform: translate(-50%, -50%);
-    opacity: 0.95;
-}
-
-/* Click Ripple */
-.genroll-ripple {
-    position: fixed;
-    pointer-events: none;
-    z-index: 99998;
-    border: 3px solid #6c5ce7;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    animation: genroll-ripple-expand 0.7s ease-out forwards;
-}
-@keyframes genroll-ripple-expand {
-    0%   { width: 10px; height: 10px; opacity: 1; }
-    100% { width: 80px; height: 80px; opacity: 0; border-width: 1px; }
-}
-
-/* Subtitle Bar */
-#genroll-subtitle {
-    position: fixed;
-    bottom: 36px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(0, 0, 0, 0.82);
-    color: #fff;
-    padding: 10px 28px;
-    border-radius: 10px;
-    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.4;
-    max-width: 78%;
-    text-align: center;
-    z-index: 99997;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    letter-spacing: 0.01em;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
-    border: 1px solid rgba(255,255,255,0.08);
-}
-#genroll-subtitle.visible { opacity: 1; }
-
-/* Page transition overlay */
-#genroll-transition {
-    position: fixed;
-    inset: 0;
-    background: #0a0a0a;
-    z-index: 99996;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.35s ease;
-}
-#genroll-transition.active { opacity: 1; }
-`;
-
-const OVERLAY_HTML = `
-<div id="genroll-cursor"></div>
-<div id="genroll-subtitle"></div>
-<div id="genroll-transition"></div>
-`;
-
-/**
- * Inject visual overlays (cursor, subtitle, transition) into the page.
- */
-async function injectOverlays(page: Page): Promise<void> {
-    await page.evaluate(({ css, html }) => {
-        // Inject CSS
-        const style = document.createElement('style');
-        style.id = 'genroll-styles';
-        style.textContent = css;
-        document.head.appendChild(style);
-
-        // Inject HTML
-        const container = document.createElement('div');
-        container.id = 'genroll-overlay-root';
-        container.innerHTML = html;
-        document.body.appendChild(container);
-    }, { css: OVERLAY_CSS, html: OVERLAY_HTML });
-}
-
-// Track cursor position for smooth stepping
-let cursorX = 640;
-let cursorY = 360;
-
-/**
- * Set cursor position instantly (no animation).
- */
-async function setCursorPos(page: Page, x: number, y: number): Promise<void> {
-    cursorX = x;
-    cursorY = y;
-    await page.evaluate(({ x, y }) => {
-        const cursor = document.getElementById('genroll-cursor');
-        if (cursor) {
-            cursor.style.left = x + 'px';
-            cursor.style.top = y + 'px';
-        }
-    }, { x, y });
-}
-
-/**
- * Move the virtual cursor from current position to (targetX, targetY) smoothly.
- * The movement will take exactly 'duration' ms.
- * Optimised: Uses requestAnimationFrame in-browser for extreme smoothness.
- */
-async function moveCursorTo(page: Page, targetX: number, targetY: number, duration: number = 400): Promise<void> {
-    await page.evaluate(`async ({ tx, ty, d }) => {
-        const cursor = document.getElementById('genroll-cursor');
-        if (!cursor) return;
-
-        const startX = parseInt(cursor.style.left || '640');
-        const startY = parseInt(cursor.style.top || '360');
-        const startTime = performance.now();
-
-        return new Promise((resolve) => {
-            function step(now) {
-                const elapsed = now - startTime;
-                const t = Math.min(elapsed / d, 1);
-                
-                // Ease-in-out cubic
-                const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-                
-                const x = startX + (tx - startX) * ease;
-                const y = startY + (ty - startY) * ease;
-
-                cursor.style.left = x + 'px';
-                cursor.style.top = y + 'px';
-
-                if (t < 1) {
-                    requestAnimationFrame(step);
-                } else {
-                    resolve();
-                }
-            }
-            requestAnimationFrame(step);
-        });
-    }`, { tx: targetX, ty: targetY, d: duration });
-
-    // Sync Playwright's mouse position at the end
-    await page.mouse.move(targetX, targetY);
-}
-
-/**
- * Agentic Motion: Jiggle the mouse left and right underneath an element.
- */
-async function jiggleMouse(page: Page, x: number, y: number, duration: number): Promise<void> {
-    await page.evaluate(`async ({ startX, startY, d }) => {
-        const cursor = document.getElementById('genroll-cursor');
-        if (!cursor) return;
-        const startTime = performance.now();
-        const amplitude = 30;
-
-        return new Promise((resolve) => {
-            function step(now) {
-                const elapsed = now - startTime;
-                const offset = Math.sin(elapsed / 200) * amplitude;
-                
-                cursor.style.left = (startX + offset) + 'px';
-                cursor.style.top = (startY + 30) + 'px';
-
-                if (elapsed < d) {
-                    requestAnimationFrame(step);
-                } else {
-                    resolve();
-                }
-            }
-            requestAnimationFrame(step);
-        });
-    }`, { startX: x, startY: y, d: duration });
-}
-
-/**
- * Agentic Motion: Circle around an element anti-clockwise.
- */
-async function circleMouse(page: Page, x: number, y: number, duration: number): Promise<void> {
-    await page.evaluate(`async ({ startX, startY, d }) => {
-        const cursor = document.getElementById('genroll-cursor');
-        if (!cursor) return;
-        const startTime = performance.now();
-        const radius = 50;
-
-        return new Promise((resolve) => {
-            function step(now) {
-                const elapsed = now - startTime;
-                const angle = -(elapsed / 500) * 2 * Math.PI; // Anti-clockwise
-                const ox = Math.cos(angle) * radius;
-                const oy = Math.sin(angle) * radius;
-                
-                cursor.style.left = (startX + ox) + 'px';
-                cursor.style.top = (startY + oy) + 'px';
-
-                if (elapsed < d) {
-                    requestAnimationFrame(step);
-                } else {
-                    resolve();
-                }
-            }
-            requestAnimationFrame(step);
-        });
-    }`, { startX: x, startY: y, d: duration });
-}
-
-/**
- * Show a click ripple effect at coordinates.
- */
-async function showClickRipple(page: Page, x: number, y: number): Promise<void> {
-    await page.evaluate(({ x, y }) => {
-        const ripple = document.createElement('div');
-        ripple.className = 'genroll-ripple';
-        ripple.style.left = x + 'px';
-        ripple.style.top = y + 'px';
-        document.body.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 800);
-    }, { x, y });
-}
-
-/**
- * Show/hide subtitle text.
- */
-async function setSubtitle(page: Page, text: string): Promise<void> {
-    await page.evaluate((text) => {
-        const sub = document.getElementById('genroll-subtitle');
-        if (sub) {
-            if (text) {
-                sub.textContent = text;
-                sub.classList.add('visible');
-            } else {
-                sub.classList.remove('visible');
-            }
-        }
-    }, text);
-}
-
-/**
- * Flash a page transition overlay (dark fade in/out).
- */
-async function flashTransition(page: Page): Promise<void> {
-    await page.evaluate(() => {
-        const t = document.getElementById('genroll-transition');
-        if (t) { t.classList.add('active'); }
-    });
-    await page.waitForTimeout(350);
 }
 
 /**
@@ -301,11 +56,12 @@ async function getElementCenter(page: Page, selector: string): Promise<{ x: numb
 }
 
 export async function recordInteractions(
-    url: string,
-    actions: RecordingAction[],
-    outputDir: string,
+    url: string, 
+    actions: RecordingAction[], 
+    outputDir: string, 
     filename: string = 'recording',
-    domain?: string
+    domain?: string,
+    jobId?: string
 ): Promise<RecordingResult> {
     // Ensure output dir exists
     fs.mkdirSync(outputDir, { recursive: true });
@@ -314,22 +70,8 @@ export async function recordInteractions(
     fs.mkdirSync(videoDir, { recursive: true });
 
     // Launch browser with video recording enabled
-    const browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({
-        viewport: { width: 1280, height: 720 },
-        recordVideo: {
-            dir: videoDir,
-            size: { width: 1280, height: 720 },
-        },
-    });
+    const { context, page } = await createPage(domain, true, jobId);
 
-    // Apply session cookies if domain available (for authenticated dashboards)
-    if (domain) {
-        await applySession(context, domain);
-        console.log(`[Recorder] ✅ Session cookies applied for ${domain}`);
-    }
-
-    const page = await context.newPage();
     let totalDuration = 0;
     const markers: Record<string, number> = {};
     const actionMarkers: Array<{ actionIndex: number; start: number; end: number }> = [];
@@ -338,7 +80,7 @@ export async function recordInteractions(
     try {
         // Robust Login / Auth injection
         if (domain) {
-            await applySession(context, domain);
+            await injectSession(context, domain);
             console.log(`[Recorder] ✅ Session cookies/storage injected for ${domain}`);
             
             // Navigate to the target URL and ENSURE we are not on login page
@@ -368,9 +110,9 @@ export async function recordInteractions(
 
         await page.waitForTimeout(1000);
 
-        // Inject overlays
-        await injectOverlays(page);
-        console.log(`[Recorder] ✅ Overlays injected (cursor, subtitle, transition)`);
+        // Inject overlays with persistence
+        await setupRecordingOverlays(page);
+        console.log(`[Recorder] ✅ Overlays setup (cursor auto-persistence enabled)`);
 
         // Position cursor at center initially
         await moveCursorTo(page, 640, 360);
@@ -497,7 +239,7 @@ export async function recordInteractions(
                         await page.waitForTimeout(1000);
 
                         // Re-inject overlays (new page = fresh DOM)
-                        await injectOverlays(page);
+                        await setupRecordingOverlays(page);
                         await moveCursorTo(page, 640, 360);
                         await page.waitForTimeout(1000);
                     }
@@ -566,8 +308,12 @@ export async function recordInteractions(
         console.error(`[Recorder] Error during recording:`, error);
     }
 
-    // Close context to finalize video file
-    await context.close();
+    // Close context and browser via registry to finalize video file
+    if (jobId) {
+        await browserRegistry.closeJob(jobId);
+    } else {
+        await context.close();
+    }
 
     // Get the saved video path
     const videoFiles = fs.readdirSync(videoDir).filter(f => f.endsWith('.webm'));
@@ -581,7 +327,7 @@ export async function recordInteractions(
         console.log(`[Recorder] Video saved: ${finalVideoPath}`);
     }
 
-    await browser.close();
+    // browser is handled by browserRegistry or createPage cleanup
 
     return {
         videoPath: finalVideoPath,

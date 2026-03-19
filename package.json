@@ -4,12 +4,13 @@
   "description": "AI-powered SaaS Explainer Video Generator",
   "type": "module",
   "scripts": {
-    "dev": "lsof -ti:3001,5173 | xargs kill -9 2>/dev/null || true && npx -y concurrently --kill-others \"npm run server\" \"cd client && npm run dev\"",
-    "start": "npx tsx genroll/main.ts",
-    "server": "npx tsx watch genroll/server.ts",
-    "server:start": "npx tsx genroll/server.ts",
-    "test:p2a": "npx tsx genroll/test-phase2a.ts",
-    "test:p2b": "npx tsx genroll/test-phase2b.ts"
+    "dev": "node scripts/dev_runner.js",
+    "client:dev": "npm run dev --prefix client",
+    "start": "tsx genroll/main.ts",
+    "server": "tsx watch genroll/server.ts",
+    "server:start": "tsx genroll/server.ts",
+    "test:p2a": "tsx genroll/test-phase2a.ts",
+    "test:p2b": "tsx genroll/test-phase2b.ts"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -22,14 +23,16 @@
     "cors": "^2.8.6",
     "dotenv": "^16.4.5",
     "express": "^5.2.1",
+    "google-auth-library": "^10.6.2",
     "playwright": "^1.42.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^20.11.24",
+    "@types/uuid": "^10.0.0",
     "concurrently": "^9.2.1",
-    "tsx": "^4.7.1",
+    "tsx": "^4.21.0",
     "typescript": "^5.3.3"
   }
 }

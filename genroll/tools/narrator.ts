@@ -1,3 +1,6 @@
+import { exec } from 'child_process';
+import { promisify } from 'util';
+const execAsync = promisify(exec);
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { ScriptSegment, VideoScript } from '../models/schemas.js';
 import * as fs from 'fs';
@@ -15,14 +18,12 @@ const genAI = new GoogleGenerativeAI(apiKey);
 /**
  * Probe an audio file for its exact duration using ffprobe.
  */
-function probeAudioDuration(audioPath: string, fallback: number): number {
+async function probeAudioDuration(audioPath: string, fallback: number): Promise<number> {
     try {
-        const { execSync } = require('child_process');
-        const output = execSync(
-            `ffprobe -v quiet -show_entries format=duration -of csv=p=0 "${audioPath}"`,
-            { encoding: 'utf-8' }
-        ).trim();
-        const duration = parseFloat(output);
+        const { stdout } = await execAsync(
+            `ffprobe -v quiet -show_entries format=duration -of csv=p=0 "${audioPath}"`
+        );
+        const duration = parseFloat(stdout.trim());
         if (!isNaN(duration) && duration > 0) {
             console.log(`   [Probe] Exact audio duration: ${duration.toFixed(2)}s`);
             return duration;
@@ -61,16 +62,15 @@ async function narrateSegment(
         const { synthesizeSpeech } = await import('../utils/gcp_utils.js');
         await synthesizeSpeech(segment.narration, audioPath);
 
-        return { audioPath, segment, exactDuration: probeAudioDuration(audioPath, segment.duration) };
+        const exactDur = await probeAudioDuration(audioPath, segment.duration);
+        return { audioPath, segment, exactDuration: exactDur };
     } catch (error: any) {
         console.warn(`   ⚠️ TTS failed for "${segment.pageTitle}": ${error.message}`);
 
         // Fallback: create a silent audio placeholder using ffmpeg
-        const { execSync } = await import('child_process');
         try {
-            execSync(
-                `ffmpeg -f lavfi -i anullsrc=r=44100:cl=mono -t ${segment.duration} -q:a 9 "${audioPath}" -y`,
-                { stdio: 'pipe' }
+            await execAsync(
+                `ffmpeg -f lavfi -i anullsrc=r=44100:cl=mono -t ${segment.duration} -q:a 9 "${audioPath}" -y`
             );
             console.log(`   📝 Created silent placeholder: ${audioPath}`);
         } catch {
@@ -78,7 +78,8 @@ async function narrateSegment(
             console.log(`   📝 Created empty placeholder: ${audioPath}`);
         }
 
-        return { audioPath, segment, exactDuration: probeAudioDuration(audioPath, segment.duration) };
+        const exactDur = await probeAudioDuration(audioPath, segment.duration);
+        return { audioPath, segment, exactDuration: exactDur };
     }
 }
 
