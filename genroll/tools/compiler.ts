@@ -1,4 +1,6 @@
-import { execSync } from 'child_process';
+import { exec } from 'child_process';
+import { promisify } from 'util';
+const execAsync = promisify(exec);
 import { NarrationResult } from './narrator.js';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -29,9 +31,8 @@ async function concatAudio(audioPaths: string[], outputPath: string): Promise<vo
     const filter = `${filterInputs}concat=n=${audioPaths.length}:v=0:a=1[a]`;
 
     try {
-        execSync(
-            `ffmpeg ${inputs} -filter_complex "${filter}" -map "[a]" -acodec libmp3lame -y "${outputPath}"`,
-            { stdio: 'pipe' }
+        await execAsync(
+            `ffmpeg ${inputs} -filter_complex "${filter}" -map "[a]" -acodec libmp3lame -y "${outputPath}"`
         );
     } catch (error: any) {
         console.error(`[Compiler] concatAudio failed: ${error.message}`);
@@ -89,17 +90,15 @@ export async function compileVideo(
 
             // Removing -shortest: ensures audio finishes even if video is slightly shorter
             // Ffmpeg will "freeze" the video on the last frame by default if video ends before audio.
-            execSync(
-                `ffmpeg ${inputs.join(' ')} -filter_complex "${filterComplex}" -map 0:v -map "[aout]" -c:v libx264 -c:a aac -y "${outputPath}"`,
-                { stdio: 'pipe' }
+            await execAsync(
+                `ffmpeg ${inputs.join(' ')} -filter_complex "${filterComplex}" -map 0:v -map "[aout]" -c:v libx264 -c:a aac -y "${outputPath}"`
             );
 
             console.log(`[Compiler] Precision sync merge complete.`);
         } else {
             console.log(`[Compiler] No audio available, converting video only...`);
-            execSync(
-                `ffmpeg -i "${videoPath}" -c:v libx264 -y "${outputPath}"`,
-                { stdio: 'pipe' }
+            await execAsync(
+                `ffmpeg -i "${videoPath}" -c:v libx264 -y "${outputPath}"`
             );
         }
 

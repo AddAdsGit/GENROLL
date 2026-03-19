@@ -2,15 +2,20 @@ import express from 'express';
 import cors from 'cors';
 import * as path from 'path';
 import * as fs from 'fs';
-import { execSync } from 'child_process';
+import { v4 as uuidv4 } from 'uuid';
+import { exec, execSync } from 'child_process';
+import { promisify } from 'util';
+const execAsync = promisify(exec);
 import { crawlApp } from './tools/crawler.js';
 import { screenshotAllPages } from './tools/screenshotter.js';
 import { analyzeAllPages, analyzePage, generateProjectOverview } from './tools/analyzer.js';
 import { recordInteractions, RecordingAction } from './tools/recorder.js';
+import { buildScenes, resolveSceneAnswer } from './tools/scene_builder.js';
 import { generateScript } from './tools/scriptwriter.js';
 import { narrateScript } from './tools/narrator.js';
 import { compileVideo } from './tools/compiler.js';
 import { closeBrowser, getBrowser, createPage } from './utils/browser.js';
+import { browserRegistry } from './utils/browser_registry.js';
 import { saveSession, hasSession, clearSession, getDashboardUrl } from './utils/session.js';
 import { analyzeImage } from './utils/gemini.js';
 import { extractInteractiveElements } from './utils/dom_scanner.js';
@@ -18,7 +23,7 @@ import { logger } from './utils/logger.js';
 import 'dotenv/config';
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json());
@@ -46,7 +51,20 @@ app.post('/api/settings', (req, res) => {
     res.json({ success: true, settings: backendSettings });
 });
 
-// ── Emergency Stop ──
+// ── Global State Tracking (Isolated by Job ID for Concurrency) ──
+export const jobKills = new Map<string, boolean>();
+
+// ── Emergency Stop (Job-Scoped) ──
+app.post('/api/stop', (req, res) => {
+    const { jobId } = req.body;
+    if (jobId) {
+        jobKills.set(jobId, true);
+        browserRegistry.closeJob(jobId);
+    }
+    res.json({ success: true, jobId });
+});
+
+// ── Emergency Stop (Global) ──
 export let globalKilled = false;
 
 app.post('/api/kill', async (_req, res) => {
@@ -179,6 +197,19 @@ app.post('/api/login-complete', async (_req, res) => {
     }
 });
 
+// ── Session Check ──
+app.post('/api/check-session', async (req, res) => {
+    const { url } = req.body;
+    if (!url) return res.json({ hasSession: false });
+    try {
+        const domain = new URL(url).hostname;
+        const exists = hasSession(domain);
+        res.json({ hasSession: exists, domain });
+    } catch (e) {
+        res.json({ hasSession: false });
+    }
+});
+
 // ── Sitemap: Fast Link Discovery ──
 app.post('/api/sitemap', async (req, res) => {
     const { url } = req.body;
@@ -223,7 +254,7 @@ app.post('/api/sitemap', async (req, res) => {
 // ── Discover: Crawl + Screenshot + Analyze (with smart login detection) ──
 // ── Discover: Streaming (SSE) ──
 app.post('/api/discover-stream', async (req, res) => {
-    const { url, maxPages = 10, skipLoginCheck = false, headless = true, specificUrls } = req.body;
+    const { url, maxPages = 10, skipLoginCheck = false, headless = true, specificUrls, jobId } = req.body;
     if (!url && !specificUrls) return res.status(400).json({ error: 'URL or specificUrls required' });
 
     globalKilled = false; 
@@ -301,15 +332,15 @@ app.post('/api/discover-stream', async (req, res) => {
 
         // ── Step 2 & 3: Screenshot & Analyze (Iteratively) ──
         for (let i = 0; i < pagesToProcess.length; i++) {
-            if (globalKilled) {
-                console.log('[Discover] Stopping loop early due to kill request.');
+            if (jobId && jobKills.get(jobId)) {
+                logger.warn('Discover', `Job ${jobId} was killed mid-way.`);
                 break;
             }
             const pageInfo = pagesToProcess[i];
             const currentProgress = 30 + Math.floor((i / pagesToProcess.length) * 60);
             sendEvent('status', { detail: `Processing ${i + 1}/${pagesToProcess.length}: ${pageInfo.path}`, progress: currentProgress });
 
-            const { context: ssCtx, page: ssPage } = await createPage(domain, backendSettings.headless);
+            const { context: ssCtx, page: ssPage } = await createPage(domain, backendSettings.headless, jobId);
             try {
                 const navigationResult = await ssPage.goto(pageInfo.url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(e => {
                     console.warn(`[Discover] ⚠️ Navigation failed for ${pageInfo.url}:`, e.message);
@@ -345,8 +376,21 @@ app.post('/api/discover-stream', async (req, res) => {
                 await ssPage.screenshot({ path: filepath, fullPage: true });
                 pageInfo.screenshotPath = filepath;
 
-                // Analyze immediately
-                const analysis = await analyzePage(pageInfo);
+                let analysis;
+                try {
+                    // Analyze immediately
+                    analysis = await analyzePage(pageInfo);
+                } catch (err: any) {
+                    console.error(`[Discover] ⚠️ Analysis failed for ${pageInfo.url}:`, err.message);
+                    // Provide a fallback analysis so the screenshot can still be shown
+                    analysis = {
+                        page: pageInfo,
+                        purpose: 'AI analysis failed, but page was captured.',
+                        tag: 'simple' as const,
+                        interactiveElements: [],
+                        suggestedActions: [],
+                    };
+                }
                 
                 // Construct result
                 const result = {
@@ -357,10 +401,10 @@ app.post('/api/discover-stream', async (req, res) => {
                     screenshot: `/output/${domain}/${path.basename(analysis.page.screenshotPath)}`,
                     purpose: analysis.purpose,
                     tag: analysis.tag,
-                    elements: analysis.interactiveElements.length,
-                    actions: analysis.suggestedActions.length,
-                    interactiveElements: analysis.interactiveElements,
-                    suggestedActions: analysis.suggestedActions,
+                    elements: analysis.interactiveElements?.length || 0,
+                    actions: analysis.suggestedActions?.length || 0,
+                    interactiveElements: analysis.interactiveElements || [],
+                    suggestedActions: analysis.suggestedActions || [],
                 };
 
                 analyses.push(analysis);
@@ -370,7 +414,7 @@ app.post('/api/discover-stream', async (req, res) => {
                 sendEvent('analyzed', { page: result });
 
             } catch (err) {
-                console.warn(`[Discover] ⚠️ Failed ${pageInfo.url}:`, err);
+                console.warn(`[Discover] ⚠️ Processing failed for ${pageInfo.url}:`, err);
             } finally {
                 await ssCtx.close();
             }
@@ -380,19 +424,34 @@ app.post('/api/discover-stream', async (req, res) => {
 
         // Step 4: Generate Global Project Context
         sendEvent('status', { detail: '🧠 Synthesizing project architecture...', progress: 95 });
-        const projectContext = await generateProjectOverview(analyses);
+        const projectContext = await generateProjectOverview(analyses).catch(() => "A modern SaaS platform.");
         
-        // Save manifest
-        const manifest = {
+        // Save manifest (CLEVER MERGE: don't overwrite Level 2 results!)
+        const manifestPath = path.join(outputDir, 'manifest.json');
+        let finalManifest: any = {
             url, domain,
             totalPagesFound: foundPages.length,
             pagesProcessed: analyses.length,
-            projectContext, // Save the new rich context
+            projectContext,
             pages: screenshotted,
             analyses,
             createdAt: new Date().toISOString(),
         };
-        fs.writeFileSync(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+
+        if (fs.existsSync(manifestPath)) {
+            try {
+                const existing = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+                // Merge Level 2 (Explore) results into the new manifest so they aren't lost
+                const explorePages = (existing.pages || []).filter((p: any) => p.isExploreResult);
+                const exploreAnalyses = (existing.analyses || []).filter((a: any) => a.intent || a.explorationContext);
+                
+                finalManifest.pages = [...finalManifest.pages, ...explorePages];
+                finalManifest.analyses = [...finalManifest.analyses, ...exploreAnalyses];
+                finalManifest.pagesProcessed = finalManifest.analyses.length;
+            } catch (e) {}
+        }
+        
+        fs.writeFileSync(manifestPath, JSON.stringify(finalManifest, null, 2));
 
         sendEvent('done', { domain, analyzedPages: analyses.length, projectContext });
 
@@ -480,7 +539,7 @@ async function isLoginPage(page: any, originalUrl: string): Promise<{ isLogin: b
 
 // ── Explore: Prompt-Driven Level 2 (SSE) ──
 app.post('/api/explore', async (req, res) => {
-    const { url: targetUrl, prompt, domain, headless = true, persona } = req.body;
+    const { url: targetUrl, prompt, domain, headless = true, persona, jobId } = req.body;
     
     logger.info('Explore', 'Initiation Request', { targetUrl, domain, prompt, persona: persona?.name });
 
@@ -511,7 +570,7 @@ app.post('/api/explore', async (req, res) => {
         const outputDir = path.join(process.cwd(), 'output', domain);
         fs.mkdirSync(outputDir, { recursive: true });
 
-        const { context } = await createPage(domain, backendSettings.headless);
+        const { context } = await createPage(domain, backendSettings.headless, jobId);
         let page = context.pages().length > 0 ? context.pages()[0] : await context.newPage();
         
         try {
@@ -538,7 +597,7 @@ app.post('/api/explore', async (req, res) => {
             let actionHistory: string[] = [];
 
             while (currentStep < maxSteps) {
-                if (globalKilled) {
+                if (jobId && jobKills.get(jobId)) {
                     logger.warn('Explore', 'Stopping loop early due to kill request');
                     sendEvent('log', { message: "Stop requested by user. Terminating." });
                     break;
@@ -552,7 +611,19 @@ app.post('/api/explore', async (req, res) => {
                 await page.screenshot({ path: ssPath, fullPage: true });
 
                 const currentInfo = { url: page.url(), path: new URL(page.url()).pathname, screenshotPath: ssPath };
-                const currentAnalysis = await analyzePage(currentInfo as any);
+                let currentAnalysis;
+                try {
+                    currentAnalysis = await analyzePage(currentInfo as any);
+                } catch (err: any) {
+                    logger.warn('Explore', `Analysis failed for step ${currentStep + 1}: ${err.message}`);
+                    currentAnalysis = {
+                        page: currentInfo,
+                        purpose: 'Page captured (analysis unavailable)',
+                        tag: 'simple',
+                        interactiveElements: [],
+                        suggestedActions: [],
+                    };
+                }
 
                 const EXPLORE_PROMPT = `You are a web explorer agent.
 ${persona ? `YOUR PERSONA: ${persona.name}
@@ -592,9 +663,18 @@ Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP
                 try {
                     responseText = await analyzeImage(ssPath, EXPLORE_PROMPT);
                 } catch (err: any) {
-                    logger.error('Explore', 'Gemini API Error', { error: err.message });
-                    sendEvent('log', { message: `❌ Gemini API Error: ${err.message}` });
-                    break;
+                    // Retry once after 3s
+                    logger.warn('Explore', `Gemini API Error (retrying in 3s): ${err.message}`);
+                    sendEvent('log', { message: `⚠️ Gemini error, retrying... ${err.message}` });
+                    await page.waitForTimeout(3000);
+                    try {
+                        responseText = await analyzeImage(ssPath, EXPLORE_PROMPT);
+                    } catch (retryErr: any) {
+                        logger.error('Explore', 'Gemini API Retry Failed', { error: retryErr.message });
+                        sendEvent('log', { message: `❌ Gemini API failed after retry: ${retryErr.message}` });
+                        currentStep++;
+                        continue; // Skip this step instead of breaking the entire loop
+                    }
                 }
                 
                 logger.info('Explore', `Gemini Response size: ${responseText.length}`);
@@ -606,8 +686,9 @@ Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP
                     decision = JSON.parse(cleanJson);
                 } catch (e) {
                     logger.error('Explore', 'Failed to parse decision', { response: responseText, error: e });
-                    sendEvent('log', { message: `❌ Failed to parse Gemini response.` });
-                    break; 
+                    sendEvent('log', { message: `❌ Failed to parse Gemini response. Skipping step.` });
+                    currentStep++;
+                    continue; // Skip this step instead of breaking
                 }
 
                 if (decision.action === 'done') {
@@ -675,11 +756,26 @@ Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP
                 await page.screenshot({ path: resultSS, fullPage: true });
 
                 const resultScanned = await extractInteractiveElements(page);
-                const resultAnalysis = await analyzePage({ 
-                    url: page.url(), 
-                    path: new URL(page.url()).pathname, 
-                    screenshotPath: resultSS 
-                } as any);
+                let resultAnalysis;
+                try {
+                    resultAnalysis = await analyzePage({ 
+                        url: page.url(), 
+                        path: new URL(page.url()).pathname, 
+                        screenshotPath: resultSS 
+                    } as any);
+                } catch (err: any) {
+                    logger.warn('Explore', `Result analysis failed: ${err.message}`);
+                    resultAnalysis = {
+                        page: { url: page.url(), path: new URL(page.url()).pathname, screenshotPath: resultSS },
+                        purpose: 'Page captured (analysis unavailable)',
+                        tag: 'simple',
+                        interactiveElements: [],
+                        suggestedActions: [],
+                        setupActions: [],
+                        intent: '',
+                        explorationContext: '',
+                    } as any;
+                }
                 
                 resultAnalysis.interactiveElements = resultScanned.map(el => ({
                     type: el.type,
@@ -744,7 +840,7 @@ Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP
 
             // Step 4: Final Synthesis - Generate Global Project Context from all captured pages
             sendEvent('status', { detail: '🧠 Updating project architecture...', progress: 95 });
-            const projectContext = await generateProjectOverview(capturedAnalyses);
+            const projectContext = await generateProjectOverview(capturedAnalyses).catch(() => "A modern SaaS platform.");
             
             // Update manifest with new projectContext
             const manifestPath = path.join(outputDir, 'manifest.json');
@@ -778,7 +874,262 @@ Goal Clarity: If the goal is visible or complete, return "done" now. DO NOT LOOP
     }
 });
 
+// ── Scene Builder: Gemini-Driven Dynamic Scene Recording (SSE) ──
+app.post('/api/build-scenes', async (req, res) => {
+    let { url, domain, scenePrompt, maxScenes = 5, headless = true, specificUrls, jobId } = req.body;
+    if (!url || !domain || !scenePrompt) {
+        return res.status(400).json({ error: 'url, domain, and scenePrompt are required' });
+    }
+
+    // Auto-generate Job ID if frontend didn't send one (e.g. first call)
+    if (!jobId) jobId = uuidv4();
+    jobKills.set(jobId, false);
+
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+        'X-Job-ID': jobId, // Helpful for debugging
+    });
+
+    const sendEvent = (step: string, data: any) => {
+        res.write(`data: ${JSON.stringify({ step, jobId, ...data })}\n\n`);
+    };
+
+    try {
+        // Load existing analyses as context (L1/L2)
+        const outputDir = path.join(process.cwd(), 'output', domain);
+        const manifestPath = path.join(outputDir, 'manifest.json');
+        let analyses: any[] = [];
+        if (fs.existsSync(manifestPath)) {
+            try {
+                const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+                analyses = manifest.analyses || [];
+            } catch (e) {}
+        }
+
+        logger.info('SceneBuilder', 'Starting scene build', { url, domain, maxScenes, analysesCount: analyses.length });
+        sendEvent('init', { domain, maxScenes });
+
+        const scenes = await buildScenes({
+            scenePrompt,
+            domain,
+            startUrl: url,
+            maxScenes,
+            headless: backendSettings.headless,
+            analyses,
+            specificUrls,
+            jobId,
+            onScene: (scene) => {
+                sendEvent('scene', { scene });
+            },
+            onStatus: (msg, progress) => {
+                sendEvent('status', { detail: msg, progress });
+            },
+            onLog: (msg) => {
+                sendEvent('log', { message: msg });
+            },
+            onQuestion: (text, options) => {
+                sendEvent('question', { text, options });
+            }
+        });
+
+        sendEvent('done', { domain, totalScenes: scenes.length, scenes });
+    } catch (error: any) {
+        logger.error('SceneBuilder', 'Fatal error', { error: error.message });
+        sendEvent('error', { message: error.message });
+    } finally {
+        res.end();
+    }
+});
+
+// ── Answer AI Question (Unpauses Scene Builder) ──
+app.post('/api/scene-answer', (req, res) => {
+    const { answer, jobId } = req.body;
+    if (!answer || !jobId) return res.status(400).json({ error: 'answer and jobId required' });
+
+    const success = resolveSceneAnswer(jobId, answer);
+    if (success) {
+        res.json({ success: true });
+    } else {
+        res.status(404).json({ error: 'No active question waiting for an answer.' });
+    }
+});
+
+// ── Produce Video from Scene Videos: Stitch + TTS (SSE) ──
+app.post('/api/produce-scenes', async (req, res) => {
+    const { domain, scenes, jobId } = req.body;
+    if (!domain || !scenes || scenes.length === 0) {
+        logger.error('Produce', 'Invalid Generate payload received', { domain: !!domain, scenesLen: scenes?.length, jobId: !!jobId });
+        return res.status(400).json({ error: `Payload Invalid! domain: ${!!domain}, scenes_length: ${scenes ? scenes.length : 'undefined'}. Please check frontend state.` });
+    }
+
+    if (jobId) jobKills.set(jobId, false);
+
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+    });
+
+    const sendEvent = (step: string, data: any) => {
+        res.write(`data: ${JSON.stringify({ step, jobId, ...data })}\n\n`);
+    };
+
+    // Import promisify and exec for async child process execution
+    const { promisify } = await import('util');
+    const { exec } = await import('child_process');
+    const execAsync = promisify(exec);
+
+    try {
+        const outputDir = jobId ? path.join(process.cwd(), 'output', `${domain}_${jobId}`) : path.join(process.cwd(), 'output', domain);
+        fs.mkdirSync(outputDir, { recursive: true });
+        const audioDir = path.join(outputDir, 'audio');
+        const paddedDir = path.join(outputDir, 'padded_clips');
+        fs.mkdirSync(audioDir, { recursive: true });
+        fs.mkdirSync(paddedDir, { recursive: true });
+
+        // Phase 1: Generate TTS for each scene narration
+        sendEvent('status', { detail: '🎙️ Generating narration audio...', progress: 10 });
+
+        const audioStreams: { path: string, duration: number }[] = [];
+        const { synthesizeSpeech } = await import('./utils/gcp_utils.js');
+
+        for (let i = 0; i < scenes.length; i++) {
+            if (jobKills.get(jobId)) {
+                logger.warn('Produce', `Job ${jobId} was killed mid-way.`);
+                break;
+            }
+            const scene = scenes[i];
+            const audioPath = path.join(audioDir, `scene_${i}.mp3`);
+            
+            try {
+                sendEvent('status', { detail: `🎙️ Narrating scene ${i + 1}/${scenes.length}...`, progress: 10 + (i / scenes.length) * 20 });
+                await synthesizeSpeech(scene.narration, audioPath);
+                
+                // Get exact audio duration
+                const { stdout: dur } = await execAsync(`ffprobe -v quiet -show_entries format=duration -of csv=p=0 "${audioPath}"`);
+                audioStreams.push({ path: audioPath, duration: parseFloat(dur) || 5 });
+            } catch (err: any) {
+                logger.warn('Produce', `TTS failed for scene ${i + 1}, using silence: ${err.message}`);
+                const fallbackDur = 5;
+                await execAsync(`ffmpeg -f lavfi -i anullsrc=r=44100:cl=mono -t ${fallbackDur} -q:a 9 "${audioPath}" -y`);
+                audioStreams.push({ path: audioPath, duration: fallbackDur });
+            }
+        }
+
+        // Phase 2: Prepare & Pad Video Clips
+        sendEvent('status', { detail: '🎬 Aligning video clips to audio...', progress: 40 });
+        const paddedVideoPaths: string[] = [];
+
+        for (let i = 0; i < scenes.length; i++) {
+            if (jobKills.get(jobId)) {
+                logger.warn('Produce', `Job ${jobId} was killed mid-way.`);
+                break;
+            }
+            const scene = scenes[i];
+            const audioData = audioStreams[i];
+            
+            logger.info('Produce', `[Scene ${i+1}/${scenes.length}] Resolving source video...`);
+            sendEvent('status', { detail: `🎬 [Scene ${i+1}/${scenes.length}] Prepping video clip...`, progress: 40 + (i/scenes.length)*30 });
+            
+            // Resolve source video path
+            let sourceVideoPath = '';
+            if (scene.previewVideo) {
+                sourceVideoPath = path.join(process.cwd(), scene.previewVideo.replace(/^\//, ''));
+            } else {
+                const clipFiles = fs.readdirSync(outputDir).filter(f => f.startsWith(`scene_clip_${scene.sceneIndex || i}_`) && f.endsWith('.mp4'));
+                if (clipFiles.length > 0) sourceVideoPath = path.join(outputDir, clipFiles[clipFiles.length - 1]);
+            }
+
+            if (!sourceVideoPath || !fs.existsSync(sourceVideoPath)) {
+                logger.warn('Produce', `Scene ${i} has no video, creating visual placeholder`);
+                sourceVideoPath = path.join(paddedDir, `placeholder_${i}.mp4`);
+                // Create a 1-second colored placeholder if missing
+                await execAsync(`ffmpeg -f lavfi -i color=c=black:s=1280x720:d=1 -pix_fmt yuv420p -y "${sourceVideoPath}"`);
+            }
+
+            // Get video duration
+            const { stdout: vDurStr } = await execAsync(`ffprobe -v quiet -show_entries format=duration -of csv=p=0 "${sourceVideoPath}"`);
+            const vDur = parseFloat(vDurStr) || 1;
+            const targetDur = audioData.duration + 0.5; // Add 0.5s tail buffer for comfort
+
+            const paddedPath = path.join(paddedDir, `padded_${i}.mp4`);
+            
+            if (targetDur > vDur) {
+                // PAD: Freeze last frame to match audio
+                const padAmount = (targetDur - vDur).toFixed(3);
+                logger.info('Produce', `[Scene ${i+1}] Padding short video: ${vDur.toFixed(2)}s -> ${targetDur.toFixed(2)}s via FFmpeg tpad...`);
+                sendEvent('status', { detail: `🏗️ [Scene ${i+1}] Extending short video...` });
+                await execAsync(`ffmpeg -i "${sourceVideoPath}" -vf "tpad=stop_mode=clone:stop_duration=${padAmount}" -c:v libx264 -pix_fmt yuv420p -profile:v main -movflags +faststart -preset superfast -crf 23 -y "${paddedPath}"`);
+                logger.info('Produce', `[Scene ${i+1}] Padding complete.`);
+            } else {
+                // No padding needed (audio is shorter than UI actions)
+                // We still re-encode to ensure consistent codec/params for concat
+                logger.info('Produce', `[Scene ${i+1}] Re-encoding clip to standardize codec format for merging...`);
+                sendEvent('status', { detail: `⚙️ [Scene ${i+1}] Formatting video...` });
+                await execAsync(`ffmpeg -i "${sourceVideoPath}" -t ${targetDur.toFixed(3)} -c:v libx264 -pix_fmt yuv420p -profile:v main -movflags +faststart -preset superfast -crf 23 -y "${paddedPath}"`);
+                logger.info('Produce', `[Scene ${i+1}] Formatting complete.`);
+            }
+            paddedVideoPaths.push(paddedPath);
+        }
+
+        // Phase 3: Stitch & Mix
+        // Phase 3: Stitch & Mix
+        logger.info('Produce', `Gluiing ${paddedVideoPaths.length} padded fragments into one continuous video...`);
+        sendEvent('status', { detail: '🔗 Gluing scenes together (ffmpeg concat)...', progress: 75 });
+        const concatListPath = path.join(outputDir, 'padded_concat.txt');
+        fs.writeFileSync(concatListPath, paddedVideoPaths.map(p => `file '${p}'`).join('\n'));
+
+        const stitchedVideoPath = path.join(outputDir, 'stitched_padded.mp4');
+        await execAsync(`ffmpeg -f concat -safe 0 -i "${concatListPath}" -c copy -y "${stitchedVideoPath}"`);
+        logger.info('Produce', `Finished stitching master video.`);
+
+        sendEvent('status', { detail: '🎶 Mixing narrative audio tracks (ffmpeg amix)...', progress: 85 });
+        const finalPath = path.join(outputDir, 'explainer.mp4');
+        
+        // Build mix filter: align audio tracks to the exact start of their padded video segments
+        let currentOffset = 0;
+        const inputs = [`-i "${stitchedVideoPath}"`];
+        const delays: string[] = [];
+        const amixInputs: string[] = [];
+
+        for (let i = 0; i < audioStreams.length; i++) {
+            inputs.push(`-i "${audioStreams[i].path}"`);
+            const delayMs = Math.round(currentOffset * 1000);
+            delays.push(`[${inputs.length - 1}:a]adelay=${delayMs}|${delayMs}[a${i}]`);
+            amixInputs.push(`[a${i}]`);
+            
+            // Advance offset by the exact PADDED video length (which matches targetDur)
+            currentOffset += audioStreams[i].duration + 0.5;
+        }
+
+        const filterComplex = `${delays.join('; ')}; ${amixInputs.join('')}amix=inputs=${amixInputs.length}:normalize=0[aout]`;
+        logger.info('Produce', `Executing final audio-delay mix command...`);
+        sendEvent('status', { detail: '🎧 Compiling final composition...', progress: 95 });
+        await execAsync(`ffmpeg ${inputs.join(' ')} -filter_complex "${filterComplex}" -map 0:v -map "[aout]" -c:v copy -c:a aac -y "${finalPath}"`);
+        logger.info('Produce', `Final video compilation complete! 🎉`);
+
+        sendEvent('status', { detail: '✅ Final video ready!', progress: 100 });
+        const stats = fs.statSync(finalPath);
+        sendEvent('done', {
+            video: jobId ? `/output/${domain}_${jobId}/explainer.mp4` : `/output/${domain}/explainer.mp4`,
+            fileSizeMB: (stats.size / 1024 / 1024).toFixed(2),
+            duration: Math.round(currentOffset),
+        });
+
+    } catch (error: any) {
+        logger.error('Produce', 'Finalization failed', { error: error.message });
+        sendEvent('error', { detail: error.message });
+    } finally {
+        res.end();
+    }
+});
+
 // ── Generate Script Only (for user preview/editing) ──
+
 app.post('/api/generate-script', async (req, res) => {
     const { domain, pages, prompt } = req.body;
     if (!domain || !prompt) return res.status(400).json({ error: 'domain and prompt required' });
@@ -826,7 +1177,7 @@ app.post('/api/generate-script', async (req, res) => {
 
 // ── Generate with SSE Progress ──
 app.post('/api/generate-stream', async (req, res) => {
-    const { domain, pages, prompt, headless = true } = req.body;
+    const { domain, pages, prompt, headless = true, jobId } = req.body;
     if (!domain || !prompt) return res.status(400).json({ error: 'domain and prompt required' });
 
     // Set up SSE
@@ -892,6 +1243,10 @@ app.post('/api/generate-stream', async (req, res) => {
 
         let lastUrl = '';
         for (let i = 0; i < script.segments.length; i++) {
+            if (jobId && jobKills.get(jobId)) {
+                logger.warn('Generate Stream', `Job ${jobId} was killed mid-way.`);
+                break;
+            }
             const seg = script.segments[i];
             const analysis = manifest.analyses.find((a: any) => a?.page?.screenshotPath === seg.pageId) || selectedAnalyses[i];
             const pageUrl = (analysis?.page?.url || "").split('#')[0]; 
@@ -981,7 +1336,7 @@ app.post('/api/generate-stream', async (req, res) => {
         }
         recordActions.push({ type: 'subtitle', value: '', description: 'Clear subtitle' });
 
-        const recording = await recordInteractions(recordingUrl, recordActions, outputDir, 'explainer-raw', domain);
+        const recording = await recordInteractions(recordingUrl, recordActions, outputDir, 'explainer-raw', domain, jobId);
         sendProgress('record', `✅ Recording complete (${recording.duration}s)`, 50);
 
         // Step 3: NARRATE — aligned to recorded actions
@@ -1023,14 +1378,14 @@ app.post('/api/generate-stream', async (req, res) => {
     } catch (error: any) {
         console.error('❌ Stream Error:', error);
         sendProgress('error', `❌ ${error.message}`, 0);
+    } finally {
+        res.end();
     }
-
-    res.end();
 });
 
 // ── Generate: Script + Record + Narrate + Compile ──
 app.post('/api/generate', async (req, res) => {
-    const { domain, pages, prompt, actions } = req.body;
+    const { domain, pages, prompt, actions, jobId } = req.body;
     if (!domain || !prompt) return res.status(400).json({ error: 'domain and prompt are required' });
 
     try {
@@ -1066,6 +1421,10 @@ app.post('/api/generate', async (req, res) => {
         // If no custom actions, build from script segments
         if (recordActions.length === 0) {
             for (let i = 0; i < script.segments.length; i++) {
+                if (jobId && jobKills.get(jobId)) {
+                    logger.warn('Generate', `Job ${jobId} was killed mid-way.`);
+                    break;
+                }
                 const seg = script.segments[i];
                 const analysis = selectedAnalyses[i];
                 const pageUrl = analysis?.page?.url;
@@ -1097,7 +1456,7 @@ app.post('/api/generate', async (req, res) => {
             }
             recordActions.push({ type: 'subtitle', value: '', description: 'Clear subtitle' });
         }
-        const recording = await recordInteractions(recordingUrl, recordActions, outputDir, 'explainer-raw');
+        const recording = await recordInteractions(recordingUrl, recordActions, outputDir, 'explainer-raw', domain, jobId);
 
         // Step 3: Narrate
         console.log('🎙️ Narrating...');
@@ -1155,28 +1514,43 @@ app.get('/api/domains', (_req, res) => {
     res.json({ domains });
 });
 
-const startServer = (port: number) => {
-    const server = app.listen(port, () => {
-        logger.info('System', `GENROLL API running at http://localhost:${port}`);
-        logger.info('System', `Health: http://localhost:${port}/api/health`);
-    }).on('error', (err: any) => {
-        if (err.code === 'EADDRINUSE') {
-            logger.warn('System', `Port ${port} is busy. Attempting to clear it...`);
-            try {
-                execSync(`lsof -ti :${port} | xargs kill -9`);
+// PORT is already declared at the top as 3001
+
+const startServer = (port: number | string) => {
+    try {
+        const server = app.listen(port, () => {
+            logger.info('System', `GENROLL Backend v1.1.0 running on port ${port}`);
+            logger.info('System', `Health: http://localhost:${port}/api/health`);
+        });
+
+        server.on('error', (err: any) => {
+            if (err.code === 'EADDRINUSE') {
+                logger.warn('System', `Port ${port} is busy. Retrying...`);
                 setTimeout(() => startServer(port), 1000);
-            } catch (e) {
-                logger.error('System', `Failed to clear port ${port}. Please kill it manually.`);
-                process.exit(1);
+            } else {
+                logger.error('System', 'Server failed to start', { error: err.message });
             }
-        } else {
-            logger.error('System', 'Server failed to start', err);
-        }
-    });
+        });
+    } catch (e: any) {
+        logger.error('System', 'Failed to start server', { error: e.message });
+    }
 };
 
-logger.info('System', 'Starting GENROLL Backend...');
 startServer(PORT);
+
+// ── Clean shutdown for Cloud Run (Zombie Prevention) ──
+const cleanup = async (signal: string) => {
+    logger.info('System', `Cleanup triggered by ${signal}. Closing all resources...`);
+    await browserRegistry.closeAll().catch(() => {});
+    process.exit(0);
+};
+
+process.on('SIGINT', () => cleanup('SIGINT'));
+process.on('SIGTERM', () => cleanup('SIGTERM'));
+process.on('uncaughtException', (err) => {
+    logger.error('System', 'Uncaught Exception!', { error: err.message, stack: err.stack });
+    cleanup('uncaughtException');
+});
 
 // ── Global Error Handler ──
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

@@ -4,10 +4,52 @@ This file tracks architectural decisions, recurring bugs, and "gotchas" to impro
 
 ## 🐞 Bug Patterns & Fixes
 
+### GCP SDK gRPC Local Hangups (Mac)
+- **Root Cause**: `@google-cloud/text-to-speech` SDK hangs for 5-10 minutes on local macOS development due to underlying gRPC networking issues.
+- **Fix**: Replaced SDK with direct HTTP REST `fetch` calls using `google-auth-library` to acquire Bearer tokens. Solved the 10-minute TTS generating freeze.
+- **File**: `gcp_utils.ts`
+
+### FFmpeg Non-blocking Media Processing
+- **Root Cause**: Long-running `execSync` for FFmpeg/probe blocked the single-threaded Node event loop, causing the Express server to freeze for other users or concurrent SSE events.
+- **Fix**: Replaced all `execSync` media commands with `execAsync` (`util.promisify`).
+- **File**: `server.ts`
+
+### Multi-User Concurrency (Cloud Run Isolation)
+- **Root Cause**: Saving files to `/output/{domain}/` and using global memory variables meant multiple users requesting videos for the same domain would overwrite files and bleed state into each other.
+- **Fix**: Implemented strict UUID `jobId` isolation (`/output/{domain}_{jobId}`). Handled legacy fallback natively for old sessions.
+- **Files**: `server.ts`, `scene_builder.ts`, `App.tsx`
+
+### Infinite Frontend Loading Spinner Ghosting
+- **Root Cause**: When the backend threw an error (e.g. 400 Bad Request if URL was invalid), the `fetch` stream exited and called `setGenerating(false)`, which hid the floating error bar, leaving the user permanently trapped staring at the fallback video loader.
+- **Fix**: Reworked `App.tsx` step 3 renderer to explicitly catch and preserve `videoError`, showing a massive red error card with a retry button.
+- **File**: `App.tsx`
+
+### React Video Player "Black Screen" Cache & Codec Issue
+- **Root Cause 1**: FFmpeg `libx264` retained the lossless `yuv444p` profile from raw screen recordings, which Chrome/Safari natively reject (showing a black/grey 0:00 player).
+- **Fix 1**: Forced `-pix_fmt yuv420p` and `-profile:v main -movflags +faststart` during video re-encoding to guarantee web-safe files.
+- **Root Cause 2**: Even after the backend fix, the browser persistently loaded the old `yuv444p` file from disk cache since the URL filename was identical.
+- **Fix 2**: Appended a cache-busting timestamp to the React video player `src={\`${API_BASE}${videoUrl}?t=${Date.now()}\`}`.
+- **File**: `App.tsx`, `server.ts`
+
 ### Video only 10 seconds (truncated)
 - **Root Cause**: Server hardcoded only 3 recording actions (~6s total).
 - **Fix**: Generate smart recording actions dynamically from analyses. Each page gets navigate→wait→scroll→pause (~9s per page).
 - **File**: `genroll/server.ts`
+
+### Scene Continuity (Popups disappear between scenes)
+- **Root Cause**: Creating a fresh Playwright browser context per scene wiped out active page state (open modals, filled forms, current URL).
+- **Fix**: Use ONE continuous Playwright context with `recordVideo` turned on for all scenes. After the flow is complete, use ffmpeg to split the single large `.webm` into per-scene clips based on recorded timestamps. The AI also needs a memory of `previousNarrations` so it doesn't repeat actions on the persistent page.
+- **File**: `scene_builder.ts`
+
+### SSE React State Duplicates
+- **Root Cause**: An append-only state transition `setScenes(p => [...p, new])` will duplicate data if the backend re-emits the same object (e.g. notifying the UI that a video URL has been added to an existing scene).
+- **Fix**: Use "Upsert" logic (`findIndex`) tied to a unique identifier (`sceneIndex`).
+- **File**: `App.tsx`
+
+### ffmpeg Concat Crashing on Empty Paths
+- **Root Cause**: When a scene building process fails or is interrupted, the frontend state might pass an empty `previewVideo` path to the compiler. Ffmpeg crashes when concatenating missing or blank paths.
+- **Fix**: The compiler endpoint (`/produce-scenes`) must validate every filepath. If missing, it should fallback to scanning the output directory `fs.readdirSync` for matching scene files, or omit the video clip gracefully.
+- **File**: `server.ts`
 
 ### TTS audio silent
 - **Root Cause**: Gemini TTS API rate limits (429 errors) with free-tier key.

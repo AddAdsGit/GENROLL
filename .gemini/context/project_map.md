@@ -17,7 +17,7 @@
     - `research_rules.md` → Date awareness, memory checks
   - `genroll/`: Backend (Node.js + TypeScript).
     - `server.ts` → Express API (port 3001)
-    - `tools/` → crawler.ts, screenshotter.ts, analyzer.ts, scriptwriter.ts, recorder.ts, narrator.ts, compiler.ts
+    - `tools/` → crawler.ts, screenshotter.ts, analyzer.ts, scriptwriter.ts, recorder.ts, narrator.ts, compiler.ts, scene_builder.ts
     - `utils/` → browser.ts, session.ts, gemini.ts, gcp_utils.ts
     - `models/` → schemas.ts
     - `test_tts.ts` → Health check for GCP audio generation

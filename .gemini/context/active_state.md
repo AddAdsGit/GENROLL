@@ -3,27 +3,30 @@
 > [!IMPORTANT]
 > **PRIMARY MISSIONS:** Complete V1 Engine & WIN THE HACKATHON. 🏆
 
-## 🏔 Current Milestone: Phase 5 (E2E Verification & Launch) [/]
+## 🏔 Current Milestone: Devpost Polish & Launch [/]
 - **Phase 1-4:** Completed. Engine, Generator, Storyteller UX, and Sync Engine are fully operational.
-- **Phase 5 (Polish):** Completed. Rich Level 2 context (titles/intent) and UI refinements (logs/progress).
+- **Phase 5 (7 Critical Fixes):** Completed. Job Isolation (`jobId`), perfect v/audio padding (no overlapped adels), Async non-blocking FFmpeg, GCP REST fallback for TTS hangs, Zombie Playwright Prevention, UI Error loop fixes, and cross-browser Web-Safe Codec exports (`yuv420p`).
 
 ## 🛠 Completed Phases
 - [x] **Phase 1: Engine** — Crawler, Screenshotter, Analyzer (Gemini Vision)
-- [x] **Phase 2: Generator** — Scriptwriter, Recorder, Narrator (TTS), Compiler (ffmpeg)
+- [x] **Phase 2: Scene Builder** — Replaced old scriptwriter/recorder flow. Dynamic live-DOM execution and recording via `scene_builder.ts`.
 - [x] **Phase 3: API + Frontend**
-    - [x] Unified manifest system.
-    - [x] High-precision A/V sync.
-    - [x] Set-of-Mark (SoM) Grounded Exploration (v1.1 upgrade).
-    - [x] Real-time Agent Terminal & Controls.
-- [x] **Phase 4: UI/UX** — Premium light theme ("White Paper"), high-contrast modals, script regeneration feature.
-- [x] **Sitemap Auth Wall** — Pre-emptive login check for sitemap crawler; triggers login modal on 401.
-- [x] **Global CSS Parity** — Fixed `index.css` dark-mode conflict causing grey inputs and white-on-white text.
-- [x] **Stale Session Fix** — Always verify page even with session, auto-clear stale cookies
-- [x] **Realistic Cursor** — Human-like stepped movement with ease-in-out easing + wobble
-- [x] **Screenshotter Auth Fix** — Screenshots now use session cookies (was missing domain param)
-- [x] **Header Controls** — Headless toggle + emergency stop button moved to header (always visible)
-- [x] **Recorder Session Fix** — Video recorder now applies session cookies via `applySession()`
-- [x] **Analyzer Limits** — Increased from 10→20 elements, 5→10 actions
+    - [x] Built scene building SSE (`/api/build-scenes`) and video production SSE (`/api/produce-scenes`).
+    - [x] High-precision A/V sync via ffmpeg stitching.
+    - [x] Set-of-Mark (SoM) Grounded Exploration.
+- [x] **Phase 4: UI/UX** — Scene cards layout, popup video previews, per-scene regeneration.
+- [x] **Phase 5: Cloud Run Production Tuning**
+    - [x] `JobId` Scope Isolation (Cloud Run concurrency safety)
+    - [x] Async Event-Loop unblocking (`exec` vs `execSync`)
+    - [x] GCP TTS local REST fallback fix
+    - [x] Web-safe `yuv420p` codec forcing
+    - [x] Infinite UI Loading Trap fix
+    - [x] Cross-browser video cache busting mechanism
+- [x] **Sitemap Auth Wall** — Pre-emptive login check for sitemap crawler.
+- [x] **Global CSS Parity** — Fixed `index.css` dark-mode conflict.
+- [x] **Stale Session Fix** — Auto-clear stale cookies on startup.
+- [x] **Realistic Cursor** — Human-like stepped movement.
+- [x] **Analyzer Limits** — Increased from 10→20 elements.
 - [x] **Element Visibility** — Page cards now show expandable elements/actions details
 - [x] **Storyteller Mastery** — 3-column editor with "Scene Focus" element selection.
 - [x] **Sync Engine** — Mathematically exact A/V alignment for fluid human-like cursor motion.
@@ -32,24 +35,23 @@
 - [x] **Structured Scripting** — Gemini now generates specific UI actions (CLICK, TYPE) per scene.
 - [x] **Scene UI Mapping** — Strict `pageId` matching ensures Level 2 popups show correct screenshots.
 - [x] **JSX Recovery** — Restored `App.tsx` from major corruption; implemented robust block-replacement patterns.
+- [x] **Dev Startup Fix** — Bypassed slow `concurrently` with native orchestrator; hardened frontend `localStorage` parsing.
 
 ## 🎯 Project Scope
 - **V1 (Current):** The Hackathon Engine. Focus on perfect Playwright + Gemini sync for SaaS B-roll.
 - **V2 (Planned):** The SaaS Social Agency. Focus on AI Avatars and viral split-screen social content.
 ```
 User → React UI (5173) → Express API (3001) → Tools Pipeline
-                                                 ├── Crawler (Playwright) [Level 1]
-                                                 ├── Screenshotter (Playwright) [Level 1]
-                                                 ├── Analyzer (Gemini Vision)
-                                                 ├── Scriptwriter (Gemini Text)
-                                                 ├── Recorder (Playwright video) [Level 2]
-                                                 ├── Narrator (Gemini TTS)
-                                                 └── Compiler (ffmpeg)
+                                                 ├── Crawler / Screenshotter [Level 1/2]
+                                                 ├── Analyzer (Gemini Vision for exploration)
+                                                 ├── Scene Builder (Gemini planning + continuous Playwright record)
+                                                 ├── Narrator (Gemini/GCP TTS)
+                                                 └── Compiler (ffmpeg scene stitching + audio mix)
 ```
 
-## Pipeline Order (Precise Sync)
+## Pipeline Order (The New Flow)
 ```
-Script → User Edits → Narrate (exact) → Record (timed to audio) → Compile
+User Prompt → Build Scenes (Live Run/Record) → User Reviews Video Previews → Produce Video (TTS + Stitch)
 ```
 
 ## Immediate Blockers
